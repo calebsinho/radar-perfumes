@@ -72,9 +72,13 @@
   .modal th,.modal td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
   .modal th{font-size:12px;color:var(--sub);font-weight:600}
   .baja{color:var(--ok);font-weight:600} .sube{color:#b91c1c;font-weight:600}
+  .reloj{background:var(--txt);color:#fff;font-size:13.5px;text-align:center;padding:8px 12px;letter-spacing:.2px}
+  .reloj b{font-variant-numeric:tabular-nums;font-size:15px;margin:0 2px}
+  .reloj span{opacity:.7}
 </style>
 </head>
 <body>
+<div class="reloj" id="reloj">⏱ Calculando próxima actualización…</div>
 <header>
   <h1>Radar de <span>Ofertas</span></h1>
   <div class="meta" id="meta">Cargando…</div>
@@ -120,6 +124,7 @@ const ALERTAS = {
   precio_lista_inflado: "⚠ Precio tachado inflado",
   muy_por_debajo_de_otras_tiendas: "⚠ Muy por debajo del resto"
 };
+let GENERADO = null;
 let CATS = [], CACHE = {}, ACTUAL = null, SUB = "", DATA = [], VISIBLES = [], PAGINA = 0;
 const POR_PAGINA = 48;
 const emojiDe = id => (CATS.find(c=>c.id===id)||{}).emoji || "";
@@ -369,10 +374,29 @@ $("#subs").addEventListener("click",e=>{const b=e.target.closest(".sub"); if(b){
 $("#mas").addEventListener("click",pintar);
 $("#grid").addEventListener("click",e=>{const b=e.target.closest("[data-g]"); if(b) abrirGrupo(b.dataset.g)});
 $("#hist").addEventListener("click",e=>{ if(e.target.id==="hist") e.target.close(); });
+// Reloj: el robot corre cada 2 horas (a las :17 de las horas pares UTC) y tarda ~20 min en publicar
+const CADA_HORAS = 2, MINUTO = 17, DEMORA_MIN = 20;
+const dos = n => String(n).padStart(2,"0");
+function hace(ms){ const m=Math.round(ms/60000); return m<1?"recién":m<60?`hace ${m} min`:`hace ${Math.floor(m/60)} h ${dos(m%60)} min`; }
+function tickReloj(){
+  const ahora = new Date();
+  const ultimo = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), ahora.getUTCDate(),
+                 ahora.getUTCHours() - (ahora.getUTCHours() % CADA_HORAS), MINUTO));
+  if(ultimo > ahora) ultimo.setUTCHours(ultimo.getUTCHours() - CADA_HORAS);
+  const proximo = new Date(ultimo.getTime() + CADA_HORAS*3600e3 + DEMORA_MIN*60e3);
+  const ult = GENERADO ? ` <span>· última: ${hace(ahora-GENERADO)}</span>` : "";
+  if(GENERADO && GENERADO < ultimo && ahora - ultimo < 45*60e3){
+    $("#reloj").innerHTML = `🔄 Actualizando precios ahora… recargá en unos minutos${ult}`; return;
+  }
+  const s = Math.max(0, Math.round((proximo-ahora)/1000));
+  const hora = proximo.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
+  $("#reloj").innerHTML = `⏱ Próxima actualización en <b>${Math.floor(s/3600)}:${dos(Math.floor(s%3600/60))}:${dos(s%60)}</b> <span>(≈ ${hora})</span>${ult}`;
+}
+tickReloj(); setInterval(tickReloj, 1000);
 window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(h && h!==ACTUAL && (h==="top"||CATS.some(c=>c.id===h))) abrir(h); });
 
 fetch("data/indice.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
-  CATS = j.categorias;
+  CATS = j.categorias; GENERADO = new Date(j.generado);
   const total = CATS.reduce((a,c)=>a+c.productos,0);
   const f = new Date(j.generado);
   $("#meta").textContent = `${total.toLocaleString("es-AR")} productos comparados · actualizado ${f.toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})}`;
