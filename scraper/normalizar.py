@@ -76,4 +76,6 @@ def pasa_filtro(prod, filtro):
     texto = _plano(f"{prod.get('nombre', '')} {prod.get('categorias', '')}")
     if any(_plano(x).strip() in texto for x in filtro.get("excluir", [])):
         return False
-    return any(_plano(x).strip() in texto for x in filtro.get("incluir", []))
+    if not filtro.get("incluir"):
+        return True   # categoría sin lista de "incluir" (ej. supermercado): vale todo lo que no esté excluido
+    return any(_plano(x).strip() in texto for x in filtro["incluir"])

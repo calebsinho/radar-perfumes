@@ -32,7 +32,8 @@ def _producto(tienda, p, item, of, nombre, variantes=None):
         "url": p.get("link", ""),
         "imagen": _imagen(item),
         "precio": float(of["Price"]),
-        "precio_lista": max(float(of.get("ListPrice") or of["Price"]), float(of["Price"])),
+        # "sin_tachado": tiendas cuyo ListPrice no tiene sentido (Jumbo/Disco/Vea: $3.000 "antes" $247.934)
+        "precio_lista": float(of["Price"]) if tienda.get("sin_tachado") else max(float(of.get("ListPrice") or of["Price"]), float(of["Price"])),
         "disponible": bool(of.get("IsAvailable", of.get("AvailableQuantity", 0) > 0)),
         "categorias": " ".join(p.get("categories", [])),
         "variantes": variantes or [],
