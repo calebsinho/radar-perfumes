@@ -1,0 +1,22 @@
+{
+  "_ayuda": "Para sumar una tienda, agregá un bloque. plataforma: vtex | shopify | tiendanube | mercadolibre. activa:false la saltea.",
+  "categoria": "perfumes",
+  "filtro": {
+    "incluir": ["fragan", "perfum", "eau de", "edp", "edt", "parfum", "colonia", "body splash"],
+    "excluir": ["capilar", "cabello", "pelo", "desodorante", "antitranspirante", "ambiente", "auto", "vela", "difusor", "textil"]
+  },
+  "tiendas": [
+    {"id": "farmacity",  "nombre": "Farmacity",  "plataforma": "vtex", "url": "https://www.farmacity.com",           "activa": true},
+    {"id": "simplicity", "nombre": "Simplicity", "plataforma": "vtex", "url": "https://www.simplicity.com.ar",       "activa": true},
+    {"id": "juleriaque", "nombre": "Juleriaque", "plataforma": "vtex", "url": "https://www.juleriaque.com.ar",       "activa": true},
+    {"id": "rouge",      "nombre": "Rouge",      "plataforma": "vtex", "url": "https://www.perfumeriasrouge.com",   "activa": true},
+    {"id": "beauty24",   "nombre": "Beauty24",   "plataforma": "vtex", "url": "https://www.beauty24.com.ar",        "activa": true},
+    {"id": "pigmento",   "nombre": "Pigmento",   "plataforma": "vtex", "url": "https://www.perfumeriaspigmento.com.ar", "activa": true},
+
+    {"id": "mercadolibre", "nombre": "Mercado Libre", "plataforma": "mercadolibre", "busqueda": "perfume original", "activa": false,
+     "_nota": "Necesita la variable de entorno ML_TOKEN (app en developers.mercadolibre.com.ar)."},
+
+    {"id": "ejemplo-shopify",    "nombre": "Tienda Shopify",    "plataforma": "shopify",    "url": "https://TIENDA.com.ar", "activa": false},
+    {"id": "ejemplo-tiendanube", "nombre": "Tienda Tiendanube", "plataforma": "tiendanube", "url": "https://TIENDA.com.ar", "activa": false}
+  ]
+}
