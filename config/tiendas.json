@@ -1,5 +1,5 @@
 {
-  "_ayuda": "Tiendas disponibles. plataforma: vtex | sfcc | sfcc_pwa | magento | megatone | compragamer | fullh4rd | maximus | gezatek | digitalsport | vaypol | shopify | tiendanube | mercadolibre. verificada:false = no la pude probar, si falla se saltea sola. Qué tienda va en qué categoría se define en categorias.json.",
+  "_ayuda": "Tiendas disponibles. plataforma: vtex | sfcc | sfcc_pwa | magento | megatone | compragamer | fullh4rd | maximus | gezatek | digitalsport | vaypol | tiendanube_busqueda | shopify | tiendanube | mercadolibre. verificada:false = no la pude probar, si falla se saltea sola. Qué tienda va en qué categoría se define en categorias.json.",
   "tiendas": [
     {"id": "farmacity",   "nombre": "Farmacity",    "plataforma": "vtex", "url": "https://www.farmacity.com",               "verificada": true},
     {"id": "simplicity",  "nombre": "Simplicity",   "plataforma": "vtex", "url": "https://www.simplicity.com.ar",           "verificada": true},
@@ -7,6 +7,15 @@
     {"id": "rouge",       "nombre": "Rouge",        "plataforma": "vtex", "url": "https://www.perfumeriasrouge.com",        "verificada": true},
     {"id": "beauty24",    "nombre": "Beauty24",     "plataforma": "vtex", "url": "https://www.beauty24.com.ar",             "verificada": true},
     {"id": "pigmento",    "nombre": "Pigmento",     "plataforma": "vtex", "url": "https://www.perfumeriaspigmento.com.ar",  "verificada": true},
+
+    {"id": "farmaonline", "nombre": "Farmaonline",  "plataforma": "vtex", "url": "https://www.farmaonline.com", "verificada": true},
+    {"id": "getthelook",  "nombre": "Get The Look", "plataforma": "vtex", "url": "https://www.getthelook.com.ar", "verificada": true},
+
+    {"id": "jumbo",       "nombre": "Jumbo",        "plataforma": "vtex", "url": "https://www.jumbo.com.ar", "sin_tachado": true, "verificada": true},
+    {"id": "disco",       "nombre": "Disco",        "plataforma": "vtex", "url": "https://www.disco.com.ar", "sin_tachado": true, "verificada": true},
+    {"id": "vea",         "nombre": "Vea",          "plataforma": "vtex", "url": "https://www.vea.com.ar", "sin_tachado": true, "verificada": true},
+    {"id": "dia",         "nombre": "Día",          "plataforma": "vtex", "url": "https://diaonline.supermercadosdia.com.ar", "verificada": true},
+    {"id": "masonline",   "nombre": "Más Online (Changomás)", "plataforma": "vtex", "url": "https://www.masonline.com.ar", "verificada": true},
 
     {"id": "naldo",       "nombre": "Naldo",        "plataforma": "vtex", "url": "https://www.naldo.com.ar",                "verificada": true},
     {"id": "oncity",      "nombre": "OnCity",       "plataforma": "vtex", "url": "https://www.oncity.com",                  "verificada": true},
@@ -29,6 +38,9 @@
     {"id": "fravega",     "nombre": "Frávega",      "plataforma": "vtex", "url": "https://www.fravega.com", "verificada": true},
     {"id": "casadelaudio","nombre": "Casa del Audio","plataforma": "magento", "url": "https://casadelaudio.com", "max_paginas": 6, "descuento_fijo": 0.08, "verificada": true},
     {"id": "rodo",        "nombre": "Rodo",         "plataforma": "magento", "url": "https://www.rodo.com.ar", "max_paginas": 6, "verificada": true},
+    {"id": "integrados",  "nombre": "Integrados Argentinos", "plataforma": "tiendanube_busqueda", "url": "https://www.integradosargentinos.com",
+     "precio_transferencia": true, "descuento_fijo": 0.25, "max_paginas": 6, "verificada": true},
+    {"id": "whirlpool",   "nombre": "Whirlpool",    "plataforma": "vtex", "url": "https://www.whirlpool.com.ar", "verificada": true},
     {"id": "musimundo",   "nombre": "Musimundo",    "plataforma": "vtex", "url": "https://www.musimundo.com", "verificada": false, "_nota": "Desactivada: tienda online en mantenimiento (nov 2026)"},
 
     {"id": "grid",        "nombre": "Grid",         "plataforma": "vtex", "url": "https://www.grid.com.ar",                 "verificada": true},
@@ -42,6 +54,9 @@
     {"id": "digitalsport","nombre": "Digital Sport","plataforma": "digitalsport", "url": "https://www.digitalsport.com.ar", "max_paginas": 10, "verificada": true},
     {"id": "vaypol",      "nombre": "Vaypol",       "plataforma": "vaypol", "url": "https://www.vaypol.com.ar", "max_paginas": 200, "verificada": true,
      "_nota": "Recorre todo el catálogo (~170 páginas de 60)"},
+    {"id": "fila",        "nombre": "Fila",         "plataforma": "vtex", "url": "https://tienda.fila.com.ar", "verificada": true},
+    {"id": "reebok",      "nombre": "Reebok",       "plataforma": "shopify", "url": "https://reebok.com.ar", "verificada": true},
+    {"id": "47street",    "nombre": "47 Street",    "plataforma": "vtex", "url": "https://www.47street.com.ar", "verificada": true},
     {"id": "nike",        "nombre": "Nike",         "plataforma": "vtex", "url": "https://www.nike.com.ar",                 "verificada": true, "_nota": "API abierta desde navegador; si falla en GitHub es por anti-bots"},
     {"id": "puma",        "nombre": "Puma",         "plataforma": "sfcc_pwa", "url": "https://ar.puma.com", "marca": "Puma", "verificada": true},
     {"id": "topper",      "nombre": "Topper",       "plataforma": "vtex", "url": "https://www.topper.com.ar",               "verificada": true},
