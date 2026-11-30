@@ -1,4 +1,4 @@
-"""Tiendas Magento (Solo Deportes, Open Sports, Rapsodia).
+"""Tiendas Magento (Solo Deportes, Open Sports, Rapsodia, Casa del Audio, Rodo).
 
 Su API (GraphQL) está cerrada, así que se lee la página de resultados de búsqueda
 (/catalogsearch/result/?q=...&p=N). Cada producto trae data-price-type="finalPrice"
@@ -8,6 +8,7 @@ from bs4 import BeautifulSoup
 
 from ..http import get
 from .marcas import adivinar_marca
+from .util import lista_real
 
 
 def _parsear(html):
@@ -54,6 +55,7 @@ def scrapear(tienda, cat):
                     continue
                 vistos.add(p["sku"])
                 nuevos += 1
+                p["precio_lista"] = lista_real(p["precio"], p["precio_lista"], tienda)
                 if tienda.get("marca"):  # tienda de una sola marca (ej. Rapsodia)
                     p["marca"] = tienda["marca"]
                     p["nombre"] = p["nombre"][:1].upper() + p["nombre"][1:]
