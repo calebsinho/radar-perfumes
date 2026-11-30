@@ -24,6 +24,7 @@
   .subs:empty{display:none}
   .sub{flex:none;border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;cursor:pointer}
   .sub.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  .sub small{opacity:.75}
   input,select{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
   input[type=search]{flex:1;min-width:200px}
   label.chk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--sub)}
@@ -100,6 +101,7 @@
 </div>
 
 <main>
+  <div id="cuenta" style="font-size:13px;color:var(--sub);margin:-6px 0 12px"></div>
   <div class="grid" id="grid"></div>
   <button class="mas" id="mas" hidden>Ver más</button>
 </main>
@@ -162,56 +164,130 @@ function grafico(series){
   return `<svg class="graf" viewBox="0 0 ${W} ${H}">${ticksY}${ticksX}${lineas}</svg>${leyenda}`;
 }
 
-async function grupoDe(p){
-  // Mismo producto en otras tiendas (misma marca, nombre, concentración y tamaño)
-  if(!(p.otras_tiendas||[]).length) return [p];
-  let datos = CACHE[p.categoria];
-  if(!datos){
-    try{ datos = await fetch(`data/${p.categoria}.json`,{cache:"no-store"}).then(r=>r.json());
-         datos.productos.forEach(x=>x._txt = sinTildes(x.nombre+" "+x.marca)); CACHE[p.categoria] = datos; }
-    catch(e){ return [p]; }
+// ---------- Agrupar el mismo producto (todas las tiendas, todos los tamaños/talles) ----------
+let GRUPOS = new Map();
+const sinMl = s => (s||"").replace(/\s*[-–]?\s*(x\s*)?\d{2,4}\s*(ml|mls|cc)\b\.?/ig,"").replace(/\s{2,}/g," ").trim();
+function modeloDe(p){
+  const [m,n,c] = (p.clave||"").split("|");
+  return (m && n) ? `${p.categoria}|${m}|${n}|${c}` : `id|${p.id}`;
+}
+const orden = p => p.descuento_real ?? p.descuento;
+function ordenarTalles(arr){
+  return [...arr].sort((a,b)=>{ const x=parseFloat(a.replace(",",".")), y=parseFloat(b.replace(",","."));
+    return (isNaN(x)||isNaN(y)) ? a.localeCompare(b,"es",{numeric:true}) : x-y; });
+}
+function agrupar(lista){
+  const m = new Map();
+  for(const p of lista){
+    const k = modeloDe(p);
+    if(!m.has(k)) m.set(k, {key:k, ofertas:[]});
+    m.get(k).ofertas.push(p);
   }
-  const g = datos.productos.filter(x=>x.clave===p.clave && x.id!==p.id);
-  return [p, ...g].sort((a,b)=>a.id===p.id?-1:b.id===p.id?1:a.precio-b.precio);
+  for(const g of m.values()){
+    g.ofertas.sort((a,b)=>a.precio-b.precio);
+    g.mejor = g.ofertas[0];
+    g.desc = Math.max(...g.ofertas.map(orden));
+    g.ahorro = Math.max(...g.ofertas.map(p=>p.precio_lista-p.precio));
+    g.tiendas = [...new Set(g.ofertas.map(p=>p.tienda_nombre))];
+    g.mls = [...new Set(g.ofertas.map(p=>p.ml).filter(Boolean))].sort((a,b)=>a-b);
+    g.talles = ordenarTalles(new Set(g.ofertas.flatMap(p=>(p.variantes||[]).filter(Boolean))));
+  }
+  return m;
+}
+async function datosCat(cat){
+  if(!CACHE[cat]){
+    const j = await fetch(`data/${cat}.json`,{cache:"no-store"}).then(r=>r.json());
+    j.productos.forEach(x=>x._txt = sinTildes(x.nombre+" "+x.marca)); CACHE[cat] = j;
+  }
+  return CACHE[cat];
 }
 
-async function abrirHistorial(id){
-  const p = DATA.find(x=>x.id===id); if(!p) return;
-  const h = p.historial||[];
-  const grupo = await grupoDe(p);
-  const series = grupo.filter(x=>(x.historial||[]).length).map(x=>({nombre:x.tienda_nombre, h:x.historial}));
-  const comparativa = grupo.length>1 ? `
-    <h3 style="font-size:15px;margin:18px 0 6px">Precio en cada tienda</h3>
-    <table><thead><tr><th>Tienda</th><th>Hoy</th><th>Mínimo 60 días</th><th>Stock</th></tr></thead><tbody>
-    ${[...grupo].sort((a,b)=>a.precio-b.precio).map((x,i)=>`<tr><td><a href="${esc(x.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(x.tienda_nombre)}</a>${i===0?' <span class="b ok">más barato</span>':""}</td>
-      <td><b>${pesos(x.precio)}</b></td><td>${pesos(x.minimo_60d ?? x.precio)}<div style="font-size:11.5px;color:#6b6b6b">${x.minimo_60d_fecha?fechaCorta(x.minimo_60d_fecha):""}</div></td>
-      <td style="font-size:12.5px">${stockHTML(x).replace(/<[^>]+>/g,"")}</td></tr>`).join("")}
-    </tbody></table>
-    <h3 style="font-size:15px;margin:18px 0 0">Cambios en ${esc(p.tienda_nombre)}</h3>` : "";
+function tarjeta(g){
+  const p = g.mejor, varias = g.ofertas.length > 1;
+  const badges = [];
+  if(g.ofertas.some(x=>x.minimo_historico)) badges.push(`<span class="b ok">Mínimo de 30 días</span>`);
+  if(p.descuento_real === null && p.descuento > 0) badges.push(`<span class="b">Sin historial aún</span>`);
+  (p.alertas||[]).forEach(a=>badges.push(`<span class="b warn">${ALERTAS[a]||a}</span>`));
+  const opciones = g.mls.length>1 ? `${g.mls.join(" / ")} ml` : (g.talles.length>1 ? `Talles ${esc(g.talles.slice(0,8).join(" · "))}${g.talles.length>8?"…":""}` : "");
+  const dondeTxt = g.tiendas.length>1 ? `en ${g.tiendas.length} tiendas` : `en ${esc(p.tienda_nombre)}`;
+  return `<article class="card">
+    <div class="img">${p.imagen?`<img loading="lazy" src="${esc(p.imagen)}" alt="">`:""}
+      ${p.descuento>0.01?`<span class="off">-${Math.round(p.descuento*100)}%</span>`:""}
+      ${ACTUAL==="top"?`<span class="cat">${emojiDe(p.categoria)}</span>`:""}</div>
+    <div class="body">
+      <div class="marca">${esc(p.marca)}</div>
+      <div class="nombre">${esc(g.mls.length?sinMl(p.nombre):p.nombre)}</div>
+      <div class="precio">${varias?`<small style="font-size:13px;font-weight:500;color:var(--sub)">desde </small>`:""}${pesos(p.precio)}${p.precio_lista>p.precio?`<span class="lista">${pesos(p.precio_lista)}</span>`:""}</div>
+      <div class="tienda">${dondeTxt}${varias&&g.tiendas.length>1?` · más barato en ${esc(p.tienda_nombre)}${p.ml&&g.mls.length>1?` (${p.ml} ml)`:""}`:""}</div>
+      ${opciones?`<div class="talles">${opciones}</div>`:""}
+      ${stockHTML(p)}
+      ${badges.length?`<div class="badges">${badges.join("")}</div>`:""}
+      ${spark(p.historial)}
+      <div class="fila-acc">
+        <button class="btn" data-g="${esc(g.key)}" style="border:none;cursor:pointer;font:inherit;font-weight:600">${g.mls.length>1?"Elegir ml":(g.talles.length>1?"Elegir talle":(varias?"Comparar":"📈 Historial"))}</button>
+        <a class="hist-btn" href="${esc(p.url)}" target="_blank" rel="noopener" title="Ir a la tienda">Tienda ↗</a>
+      </div>
+    </div></article>`;
+}
+
+async function abrirGrupo(key, sel){
+  let ofertas = (GRUPOS.get(key)||{}).ofertas || [];
+  if(!ofertas.length) return;
+  // Traer TODAS las ofertas del modelo (aunque estén filtradas o estemos en Top ofertas)
+  try{ const d = await datosCat(ofertas[0].categoria); const t = d.productos.filter(p=>modeloDe(p)===key); if(t.length) ofertas = t; }catch(e){}
+  ofertas = [...ofertas].sort((a,b)=>a.precio-b.precio);
+  const mls = [...new Set(ofertas.map(p=>p.ml).filter(Boolean))].sort((a,b)=>a-b);
+  const talles = ordenarTalles(new Set(ofertas.flatMap(p=>(p.variantes||[]).filter(Boolean))));
+  const modo = mls.length ? "ml" : (talles.length>1 ? "talle" : "");
+  if(sel === undefined) sel = modo==="ml" ? ofertas[0].ml : "";
+  const visibles = modo==="ml" ? ofertas.filter(p=>p.ml===sel)
+                 : modo==="talle" && sel ? ofertas.filter(p=>(p.variantes||[]).includes(sel)) : ofertas;
+  const base = visibles[0] || ofertas[0];
+  const chips = modo==="ml"
+    ? mls.map(v=>{ const min = Math.min(...ofertas.filter(p=>p.ml===v).map(p=>p.precio));
+        return `<button class="sub ${v===sel?"on":""}" data-sel="${v}">${v} ml<br><small>desde ${pesos(min)}</small></button>`; }).join("")
+    : modo==="talle" ? [`<button class="sub ${sel===""?"on":""}" data-sel="">Todos</button>`,
+        ...talles.map(t=>`<button class="sub ${t===sel?"on":""}" data-sel="${esc(t)}">${esc(t)}</button>`)].join("") : "";
+  const series = visibles.filter(p=>(p.historial||[]).length).map(p=>({nombre:p.tienda_nombre+(modo==="talle"&&!sel&&p.variantes?.length?"":""), h:p.historial}));
+  const filas = visibles.map((p,i)=>`<tr>
+      <td><a href="${esc(p.url)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600">${esc(p.tienda_nombre)}</a>${i===0&&visibles.length>1?' <span class="b ok">más barato</span>':""}
+        ${modo==="talle"&&!sel&&(p.variantes||[]).length?`<div style="font-size:11.5px;color:#6b6b6b">Talles: ${esc(ordenarTalles(p.variantes).join(" · "))}</div>`:""}</td>
+      <td><b>${pesos(p.precio)}</b>${p.precio_lista>p.precio?`<div><s style="color:#6b6b6b;font-size:12px">${pesos(p.precio_lista)}</s> <span class="baja" style="font-size:12px">-${Math.round(p.descuento*100)}%</span></div>`:""}</td>
+      <td>${pesos(p.minimo_60d ?? p.precio)}<div style="font-size:11.5px;color:#6b6b6b">${p.minimo_60d_fecha?fechaCorta(p.minimo_60d_fecha):""}</div></td>
+      <td style="font-size:12.5px">${stockHTML(p).replace(/<[^>]+>/g,"")}</td>
+      <td><a class="hist-btn" href="${esc(p.url)}" target="_blank" rel="noopener">Comprar ↗</a></td></tr>`).join("");
+  const h = base.historial||[];
   const cambios = h.map((c,i)=>({fecha:c[0], precio:c[1], lista:c[2], prev:i?h[i-1][1]:null}))
                    .filter((c,i)=>i===0 || c.precio!==c.prev).reverse();
-  const filas = cambios.map(c=>{
+  const filasCambios = cambios.map(c=>{
     const v = c.prev ? (c.precio/c.prev-1)*100 : null;
     const varTxt = v===null ? "primer registro" : `<span class="${v<0?"baja":"sube"}">${v<0?"▼":"▲"} ${Math.abs(v).toFixed(0)}%</span>`;
     return `<tr><td>${fechaLarga(c.fecha)}</td><td><b>${pesos(c.precio)}</b>${c.lista>c.precio?` <s style="color:#6b6b6b">${pesos(c.lista)}</s>`:""}</td><td>${varTxt}</td></tr>`;
   }).join("");
-  const sinCambios = cambios.length <= 1;
+  const minimo = visibles.reduce((m,p)=>(p.minimo_60d??p.precio) < (m.minimo_60d??m.precio) ? p : m, base);
   $("#histBody").innerHTML = `
     <button class="x" onclick="document.getElementById('hist').close()" aria-label="Cerrar">×</button>
-    <div class="marca">${esc(p.marca)} · ${esc(p.tienda_nombre)}</div>
-    <h2>${esc(p.nombre)}</h2>
+    <div class="marca">${esc(base.marca)}</div>
+    <h2>${esc(modo==="ml"?sinMl(base.nombre):base.nombre)}</h2>
+    ${chips?`<div style="font-size:13px;color:#6b6b6b;margin:12px 0 6px">${modo==="ml"?"Elegí el tamaño":"Elegí tu talle"}</div><div class="subs" style="padding:0;flex-wrap:wrap;overflow:visible" id="chips">${chips}</div>`:""}
+    ${visibles.length ? `
     <div class="datos">
-      <div class="dato"><span>Precio actual</span><b>${pesos(p.precio)}</b></div>
-      <div class="dato"><span>Mínimo (60 días)</span><b>${pesos(p.minimo_60d ?? p.precio)}</b><span>${p.minimo_60d_fecha?fechaLarga(p.minimo_60d_fecha):""}</span></div>
-      <div class="dato"><span>Lo seguimos desde</span><b>${p.desde?fechaCorta(p.desde):"—"}</b></div>
-      <div class="dato"><span>Stock</span><b style="font-size:14px">${stockHTML(p).replace(/<[^>]+>/g,"")}</b></div>
+      <div class="dato"><span>Mejor precio hoy</span><b>${pesos(base.precio)}</b><span>en ${esc(base.tienda_nombre)}</span></div>
+      <div class="dato"><span>Mínimo (60 días)</span><b>${pesos(minimo.minimo_60d ?? minimo.precio)}</b><span>${esc(minimo.tienda_nombre)}${minimo.minimo_60d_fecha?" · "+fechaCorta(minimo.minimo_60d_fecha):""}</span></div>
+      <div class="dato"><span>Tiendas</span><b>${visibles.length}</b></div>
+      <div class="dato"><span>Lo seguimos desde</span><b>${base.desde?fechaCorta(base.desde):"—"}</b></div>
     </div>
     ${series.some(s=>s.h.length>1)||series.length>1?grafico(series):""}
-    ${sinCambios?`<p style="color:#6b6b6b;font-size:14px">El precio no cambió desde que lo empezamos a seguir${p.desde?` (${fechaLarga(p.desde)})`:""}.</p>`:""}
-    ${comparativa}
-    <table><thead><tr><th>Fecha</th><th>Precio</th><th>Cambio</th></tr></thead><tbody>${filas}</tbody></table>
-    <a class="btn" style="margin-top:16px" href="${esc(p.url)}" target="_blank" rel="noopener">Ver en ${esc(p.tienda_nombre)}</a>`;
-  $("#hist").showModal();
+    <h3 style="font-size:15px;margin:16px 0 0">Precio en cada tienda</h3>
+    <table><thead><tr><th>Tienda</th><th>Hoy</th><th>Mín. 60 días</th><th>Stock</th><th></th></tr></thead><tbody>${filas}</tbody></table>
+    <h3 style="font-size:15px;margin:18px 0 0">Cambios de precio en ${esc(base.tienda_nombre)}</h3>
+    ${cambios.length<=1?`<p style="color:#6b6b6b;font-size:14px;margin:6px 0">El precio no cambió desde que lo empezamos a seguir${base.desde?` (${fechaLarga(base.desde)})`:""}.</p>`:""}
+    <table><thead><tr><th>Fecha</th><th>Precio</th><th>Cambio</th></tr></thead><tbody>${filasCambios}</tbody></table>`
+    : `<p style="color:#6b6b6b">Ninguna tienda tiene ese talle disponible ahora.</p>`}`;
+  const chipsEl = $("#chips");
+  if(chipsEl) chipsEl.addEventListener("click",e=>{ const b=e.target.closest("[data-sel]"); if(!b) return;
+    const v = modo==="ml" ? Number(b.dataset.sel) : b.dataset.sel; abrirGrupo(key, v); });
+  if(!$("#hist").open) $("#hist").showModal();
 }
 
 function spark(h){
@@ -219,35 +295,6 @@ function spark(h){
   const v = h.map(x=>x[1]), mn = Math.min(...v), mx = Math.max(...v), r = (mx-mn)||1;
   const pts = v.map((y,i)=>`${(i/(v.length-1)*100).toFixed(1)},${(26-(y-mn)/r*24).toFixed(1)}`).join(" ");
   return `<svg class="spark" viewBox="0 0 100 28" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="#9a9a9a" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
-}
-
-function tarjeta(p){
-  const badges = [];
-  if(p.minimo_historico) badges.push(`<span class="b ok">Mínimo de 30 días</span>`);
-  if(p.es_el_mas_barato) badges.push(`<span class="b ok">El más barato</span>`);
-  if(p.descuento_real === null && p.descuento > 0) badges.push(`<span class="b">Sin historial aún</span>`);
-  (p.alertas||[]).forEach(a=>badges.push(`<span class="b warn">${ALERTAS[a]||a}</span>`));
-  const otras = (p.otras_tiendas||[]).slice(0,3).map(o=>`<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.tienda)} ${pesos(o.precio)}</a>`).join(" · ");
-  const talles = (p.variantes||[]).filter(Boolean);
-  return `<article class="card">
-    <div class="img">${p.imagen?`<img loading="lazy" src="${esc(p.imagen)}" alt="">`:""}
-      ${p.descuento>0.01?`<span class="off">-${Math.round(p.descuento*100)}%</span>`:""}
-      ${ACTUAL==="top"?`<span class="cat">${emojiDe(p.categoria)}</span>`:""}</div>
-    <div class="body">
-      <div class="marca">${esc(p.marca)}</div>
-      <div class="nombre">${esc(p.nombre)}</div>
-      <div class="precio">${pesos(p.precio)}${p.precio_lista>p.precio?`<span class="lista">${pesos(p.precio_lista)}</span>`:""}</div>
-      <div class="tienda">en ${esc(p.tienda_nombre)}</div>
-      ${stockHTML(p)}
-      ${talles.length>1?`<div class="talles">Talles: ${esc(talles.slice(0,10).join(" · "))}${talles.length>10?"…":""}</div>`:""}
-      ${badges.length?`<div class="badges">${badges.join("")}</div>`:""}
-      ${spark(p.historial)}
-      ${otras?`<div class="otras">También: ${otras}</div>`:""}
-      <div class="fila-acc">
-        <button class="hist-btn" data-hist="${esc(p.id)}" title="Ver historial de precios">📈 Historial</button>
-        <a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">Ver en ${esc(p.tienda_nombre)}</a>
-      </div>
-    </div></article>`;
 }
 
 function pintarTabs(){
@@ -290,17 +337,19 @@ function filtrar(){
   const q = sinTildes($("#q").value).trim();
   const t = $("#tienda").value, m = $("#marca").value, dmin = +$("#desc").value;
   const real = $("#real").checked, sosp = $("#sosp").checked;
-  VISIBLES = DATA.filter(p=>{
+  const ofertas = DATA.filter(p=>{
     if(SUB && p.subcategoria!==SUB) return false;
     if(t && p.tienda_nombre!==t) return false;
     if(m && p.marca!==m) return false;
     if(p.descuento < dmin) return false;
     if(real && !(p.descuento_real>0.05)) return false;
-    if(sosp && p.alertas.length) return false;
+    if(sosp && p.alertas.some(a=>a!=="precio_lista_inflado")) return false;  // el tachado inflado se muestra con su aviso
     if(q && !p._txt.includes(q)) return false;
     return true;
   });
-  const key = {desc:p=>-(p.descuento_real ?? p.descuento), ahorro:p=>-(p.precio_lista-p.precio), barato:p=>p.precio, caro:p=>-p.precio}[$("#orden").value];
+  GRUPOS = agrupar(ofertas);
+  VISIBLES = [...GRUPOS.values()];
+  const key = {desc:g=>-g.desc, ahorro:g=>-g.ahorro, barato:g=>g.mejor.precio, caro:g=>-g.mejor.precio}[$("#orden").value];
   VISIBLES.sort((a,b)=>key(a)-key(b));
   PAGINA = 0; $("#grid").innerHTML = ""; pintar();
 }
@@ -311,13 +360,14 @@ function pintar(){
   PAGINA++;
   $("#mas").hidden = PAGINA*POR_PAGINA >= VISIBLES.length;
   if(!VISIBLES.length) $("#grid").innerHTML = `<div class="vacio">No hay productos con esos filtros.</div>`;
+  $("#cuenta").textContent = VISIBLES.length ? `${VISIBLES.length.toLocaleString("es-AR")} productos` : "";
 }
 
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab"); if(b) abrir(b.dataset.id)});
 $("#subs").addEventListener("click",e=>{const b=e.target.closest(".sub"); if(b){SUB=b.dataset.id; pintarSubs(CACHE[ACTUAL].resumen); filtrar();}});
 ["#q","#tienda","#marca","#desc","#orden","#real","#sosp"].forEach(s=>$(s).addEventListener("input",filtrar));
 $("#mas").addEventListener("click",pintar);
-$("#grid").addEventListener("click",e=>{const b=e.target.closest("[data-hist]"); if(b) abrirHistorial(b.dataset.hist)});
+$("#grid").addEventListener("click",e=>{const b=e.target.closest("[data-g]"); if(b) abrirGrupo(b.dataset.g)});
 $("#hist").addEventListener("click",e=>{ if(e.target.id==="hist") e.target.close(); });
 window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(h && h!==ACTUAL && (h==="top"||CATS.some(c=>c.id===h))) abrir(h); });
 
