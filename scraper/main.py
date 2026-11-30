@@ -14,11 +14,11 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import db
-from .adapters import magento, mercadolibre, sfcc, shopify, tiendanube, vtex
+from .adapters import magento, mercadolibre, sfcc, sfcc_pwa, shopify, tiendanube, vtex
 from .normalizar import clave, mililitros, pasa_filtro, subcategoria
 
 RAIZ = Path(__file__).resolve().parent.parent
-ADAPTADORES = {"vtex": vtex, "sfcc": sfcc, "magento": magento, "shopify": shopify,
+ADAPTADORES = {"vtex": vtex, "sfcc": sfcc, "sfcc_pwa": sfcc_pwa, "magento": magento, "shopify": shopify,
                "tiendanube": tiendanube, "mercadolibre": mercadolibre}
 
 DESCUENTO_SOSPECHOSO = 0.70   # más de 70% OFF: posible error de precio o réplica

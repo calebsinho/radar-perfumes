@@ -89,6 +89,30 @@ def test_vtex_espacios_y_fallas():
             assert "403" in str(e)
 
 
+def test_sfcc_pwa_puma():
+    from scraper.adapters import sfcc_pwa
+    datos = (FIX / "puma_pwa.json").read_text(encoding="utf-8")
+    html = f'<html><script id="mobify-data" type="application/json">{datos}</script></html>'
+    urls = []
+
+    def falso(url, **k):
+        urls.append(url)
+        return Resp(html)
+
+    with mock.patch.object(sfcc_pwa, "get", side_effect=falso):
+        out = list(sfcc_pwa.scrapear({"url": "https://ar.puma.com", "marca": "Puma"}, {"terminos": ["zapatillas"]}))
+    assert len(out) == 2, out
+    a, b = out
+    assert a["precio"] == 66499 and a["precio_lista"] == 94999 and a["marca"] == "Puma", a
+    assert a["url"] == "https://ar.puma.com/pd/botines-de-futbol-ultra-5-play-fg-ag-juvenil/108679.html?color=01"
+    assert a["variantes"] == ["28", "29", "30", "31"] and a["imagen"].startswith("https://images.puma.com/")
+    assert b["nombre"] == "Zapatillas Court Classic" and b["precio"] == 69999
+    # total=64 > 48: pide un segundo orden; además recorre los filtros de descuento
+    assert any("sort=Price-Low-High" in u for u in urls) and any("refine=c_discountPercentage" in u for u in urls)
+    assert "q=zapatillas" in urls[0] and "limit=48" in urls[0]
+    assert subcategoria(a, CAT["ropa"]["subcategorias"]) == "zapatillas"
+
+
 if __name__ == "__main__":
-    test_sfcc(); test_magento(); test_marcas(); test_vtex_espacios_y_fallas()
-    print("Adaptadores VTEX, Salesforce y Magento OK")
+    test_sfcc(); test_magento(); test_marcas(); test_vtex_espacios_y_fallas(); test_sfcc_pwa_puma()
+    print("Adaptadores VTEX, Salesforce, Salesforce PWA (Puma) y Magento OK")

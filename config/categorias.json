@@ -65,7 +65,7 @@
     },
     {
       "id": "ropa", "nombre": "Ropa y zapatillas", "emoji": "👟",
-      "tiendas": ["grid", "sporting", "dexter", "moov", "stockcenter", "solodeportes", "opensports", "topper", "provinciacompras", "nike", "kevingston", "rapsodia"],
+      "tiendas": ["grid", "sporting", "dexter", "moov", "stockcenter", "solodeportes", "opensports", "topper", "puma", "provinciacompras", "nike", "kevingston", "rapsodia"],
       "terminos": ["zapatillas", "remera", "buzo", "campera", "pantalon", "jogging", "short", "calza", "medias", "gorra", "mochila", "camiseta"],
       "agrupar_variantes": true,
       "filtro": {
