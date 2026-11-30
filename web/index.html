@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Radar de Ofertas — las mejores promos de Argentina</title>
+<meta name="theme-color" content="#1b1b1b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="description" content="Compará precios de perfumes, maquillaje, tecnología, electro, ropa y zapatillas entre tiendas argentinas y encontrá promos reales.">
 <style>
   :root{--bg:#f6f5f2;--card:#fff;--txt:#1b1b1b;--sub:#6b6b6b;--line:#e4e2dc;--acc:#c2410c;--ok:#15803d;--warn:#b45309;--chip:#f1efe9}
@@ -75,13 +80,23 @@
   .reloj{background:var(--txt);color:#fff;font-size:13.5px;text-align:center;padding:8px 12px;letter-spacing:.2px}
   .reloj b{font-variant-numeric:tabular-nums;font-size:15px;margin:0 2px}
   .reloj span{opacity:.7}
+  .reloj.nuevo{background:var(--ok);cursor:pointer}
+  header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:10px}
+  .estrella{position:absolute;bottom:8px;right:8px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:#fff;
+            font-size:19px;line-height:1;cursor:pointer;color:#9a9a9a;display:flex;align-items:center;justify-content:center}
+  .estrella.on{color:#eab308;border-color:#eab308}
+  .linkbtn{background:none;border:none;padding:0;font:inherit;color:var(--txt);text-decoration:underline;cursor:pointer}
+  .acciones{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+  .acciones .hist-btn{text-decoration:none;display:inline-block}
+  @media (max-width:640px){ .filtros{position:static} }  /* en el celu los filtros no tapan media pantalla */
 </style>
 </head>
 <body>
 <div class="reloj" id="reloj">⏱ Calculando próxima actualización…</div>
 <header>
-  <h1>Radar de <span>Ofertas</span></h1>
-  <div class="meta" id="meta">Cargando…</div>
+  <div><h1>Radar de <span>Ofertas</span></h1>
+  <div class="meta" id="meta">Cargando…</div></div>
+  <button class="hist-btn" id="instalar" hidden>📲 Instalar app</button>
 </header>
 <nav class="tabs" id="tabs"></nav>
 
@@ -113,6 +128,7 @@
 <footer>
   Precios tomados automáticamente de las tiendas; pueden cambiar. "Promo real" = el precio está por debajo de lo que la tienda cobró
   en los últimos 30 días, no solo del precio tachado. Verificá siempre en la tienda antes de comprar.
+  <br><br><button class="linkbtn" id="verEstado">🛠 Estado de las tiendas</button>
 </footer>
 
 <script>
@@ -124,7 +140,14 @@ const ALERTAS = {
   precio_lista_inflado: "⚠ Precio tachado inflado",
   muy_por_debajo_de_otras_tiendas: "⚠ Muy por debajo del resto"
 };
-let GENERADO = null;
+let GENERADO = null, TERMINADO = null, NUEVO = false;
+let FAVS = {}; try{ FAVS = JSON.parse(localStorage.getItem("radar_favs")||"{}") || {}; }catch(e){}
+function guardarFavs(){ try{ localStorage.setItem("radar_favs", JSON.stringify(FAVS)); }catch(e){} pintarTabs(); }
+function toggleFav(key, p){
+  if(FAVS[key]) delete FAVS[key]; else FAVS[key] = {precio:p.precio, nombre:p.nombre, fecha:new Date().toISOString()};
+  guardarFavs(); return !!FAVS[key];
+}
+const linkDe = key => location.origin + location.pathname + "#" + key.split("|")[0] + "/" + encodeURIComponent(key);
 let CATS = [], CACHE = {}, ACTUAL = null, SUB = "", DATA = [], VISIBLES = [], PAGINA = 0;
 const POR_PAGINA = 48;
 const emojiDe = id => (CATS.find(c=>c.id===id)||{}).emoji || "";
@@ -174,7 +197,7 @@ let GRUPOS = new Map();
 const sinMl = s => (s||"").replace(/\s*[-–]?\s*(x\s*)?\d{2,4}\s*(ml|mls|cc)\b\.?/ig,"").replace(/\s{2,}/g," ").trim();
 function modeloDe(p){
   const [m,n,c] = (p.clave||"").split("|");
-  return (m && n) ? `${p.categoria}|${m}|${n}|${c}` : `id|${p.id}`;
+  return (m && n) ? `${p.categoria}|${m}|${n}|${c}` : `${p.categoria}|id|${p.id}`;
 }
 const orden = p => p.descuento_real ?? p.descuento;
 function ordenarTalles(arr){
@@ -214,11 +237,15 @@ function tarjeta(g){
   if(p.descuento_real === null && p.descuento > 0) badges.push(`<span class="b">Sin historial aún</span>`);
   (p.alertas||[]).forEach(a=>badges.push(`<span class="b warn">${ALERTAS[a]||a}</span>`));
   const opciones = g.mls.length>1 ? `${g.mls.join(" / ")} ml` : (g.talles.length>1 ? `Talles ${esc(g.talles.slice(0,8).join(" · "))}${g.talles.length>8?"…":""}` : "");
+  const fav = FAVS[g.key];
+  if(fav && p.precio < fav.precio*0.995) badges.unshift(`<span class="b ok">▼ Bajó ${pesos(fav.precio-p.precio)} desde que lo guardaste</span>`);
+  if(fav && p.precio > fav.precio*1.005) badges.unshift(`<span class="b warn">▲ Subió ${pesos(p.precio-fav.precio)} desde que lo guardaste</span>`);
   const dondeTxt = g.tiendas.length>1 ? `en ${g.tiendas.length} tiendas` : `en ${esc(p.tienda_nombre)}`;
   return `<article class="card">
     <div class="img">${p.imagen?`<img loading="lazy" src="${esc(p.imagen)}" alt="">`:""}
       ${p.descuento>0.01?`<span class="off">-${Math.round(p.descuento*100)}%</span>`:""}
-      ${ACTUAL==="top"?`<span class="cat">${emojiDe(p.categoria)}</span>`:""}</div>
+      ${ACTUAL==="top"||ACTUAL==="favs"?`<span class="cat">${emojiDe(p.categoria)}</span>`:""}
+      <button class="estrella ${fav?"on":""}" data-fav="${esc(g.key)}" title="Guardar en favoritos" aria-label="Favorito">${fav?"★":"☆"}</button></div>
     <div class="body">
       <div class="marca">${esc(p.marca)}</div>
       <div class="nombre">${esc(g.mls.length?sinMl(p.nombre):p.nombre)}</div>
@@ -237,9 +264,9 @@ function tarjeta(g){
 
 async function abrirGrupo(key, sel){
   let ofertas = (GRUPOS.get(key)||{}).ofertas || [];
+  // Traer TODAS las ofertas del modelo (aunque estén filtradas, estemos en Top ofertas o venga de un link compartido)
+  try{ const d = await datosCat(key.split("|")[0]); const t = d.productos.filter(p=>modeloDe(p)===key); if(t.length) ofertas = t; }catch(e){}
   if(!ofertas.length) return;
-  // Traer TODAS las ofertas del modelo (aunque estén filtradas o estemos en Top ofertas)
-  try{ const d = await datosCat(ofertas[0].categoria); const t = d.productos.filter(p=>modeloDe(p)===key); if(t.length) ofertas = t; }catch(e){}
   ofertas = [...ofertas].sort((a,b)=>a.precio-b.precio);
   const mls = [...new Set(ofertas.map(p=>p.ml).filter(Boolean))].sort((a,b)=>a-b);
   const talles = ordenarTalles(new Set(ofertas.flatMap(p=>(p.variantes||[]).filter(Boolean))));
@@ -274,6 +301,11 @@ async function abrirGrupo(key, sel){
     <button class="x" onclick="document.getElementById('hist').close()" aria-label="Cerrar">×</button>
     <div class="marca">${esc(base.marca)}</div>
     <h2>${esc(modo==="ml"?sinMl(base.nombre):base.nombre)}</h2>
+    <div class="acciones">
+      <button class="hist-btn" id="mFav">${FAVS[key]?"★ Guardado":"☆ Guardar"}</button>
+      <button class="hist-btn" id="mShare">📤 Compartir</button>
+      <a class="hist-btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${base.nombre} desde ${pesos(ofertas[0].precio)} en ${ofertas[0].tienda_nombre} 👉 ${linkDe(key)}`)}">💬 WhatsApp</a>
+    </div>
     ${chips?`<div style="font-size:13px;color:#6b6b6b;margin:12px 0 6px">${modo==="ml"?"Elegí el tamaño":"Elegí tu talle"}</div><div class="subs" style="padding:0;flex-wrap:wrap;overflow:visible" id="chips">${chips}</div>`:""}
     ${visibles.length ? `
     <div class="datos">
@@ -292,6 +324,14 @@ async function abrirGrupo(key, sel){
   const chipsEl = $("#chips");
   if(chipsEl) chipsEl.addEventListener("click",e=>{ const b=e.target.closest("[data-sel]"); if(!b) return;
     const v = modo==="ml" ? Number(b.dataset.sel) : b.dataset.sel; abrirGrupo(key, v); });
+  $("#mFav").onclick = () => { const on = toggleFav(key, ofertas[0]); $("#mFav").textContent = on ? "★ Guardado" : "☆ Guardar";
+    document.querySelectorAll(`[data-fav="${CSS.escape(key)}"]`).forEach(b=>{ b.classList.toggle("on",on); b.textContent = on?"★":"☆"; }); };
+  $("#mShare").onclick = async () => {
+    const url = linkDe(key), texto = `${base.nombre} desde ${pesos(ofertas[0].precio)} en ${ofertas[0].tienda_nombre}`;
+    try{ if(navigator.share){ await navigator.share({title:"Radar de Ofertas", text:texto, url}); return; } }catch(e){ return; }
+    try{ await navigator.clipboard.writeText(url); $("#mShare").textContent = "✅ Link copiado"; }catch(e){ prompt("Copiá el link:", url); }
+  };
+  history.replaceState(null, "", "#" + key.split("|")[0] + "/" + encodeURIComponent(key));
   if(!$("#hist").open) $("#hist").showModal();
 }
 
@@ -303,7 +343,8 @@ function spark(h){
 }
 
 function pintarTabs(){
-  const todas = [{id:"top",nombre:"Top ofertas",emoji:"🔥"}, ...CATS];
+  const nf = Object.keys(FAVS).length;
+  const todas = [{id:"top",nombre:"Top ofertas",emoji:"🔥"}, ...(nf||ACTUAL==="favs"?[{id:"favs",nombre:"Favoritos",emoji:"⭐",productos:nf}]:[]), ...CATS];
   $("#tabs").innerHTML = todas.map(c=>`<button class="tab ${c.id===ACTUAL?"on":""}" data-id="${esc(c.id)}">${c.emoji} ${esc(c.nombre)}${c.productos?`<small>${c.productos.toLocaleString("es-AR")}</small>`:""}</button>`).join("");
 }
 
@@ -323,6 +364,7 @@ function llenarSelects(){
 async function abrir(id){
   ACTUAL = id; SUB = ""; location.hash = id; pintarTabs();
   $("#grid").innerHTML = `<div class="vacio">Cargando…</div>`; $("#mas").hidden = true;
+  if(id==="favs") return abrirFavs();
   try{
     if(!CACHE[id]){
       const r = await fetch(`data/${id==="top"?"ofertas":id}.json`,{cache:"no-store"});
@@ -338,6 +380,16 @@ async function abrir(id){
   }
 }
 
+async function abrirFavs(){
+  const keys = Object.keys(FAVS), cats = [...new Set(keys.map(k=>k.split("|")[0]))];
+  const datos = await Promise.all(cats.map(c=>datosCat(c).catch(()=>null)));
+  DATA = datos.filter(Boolean).flatMap(d=>d.productos.filter(p=>FAVS[modeloDe(p)]));
+  $("#subs").innerHTML = ""; llenarSelects(); filtrar();
+  if(!keys.length){ $("#grid").innerHTML = `<div class="vacio">Tocá la ☆ de cualquier producto y lo vas a ver acá, con cuánto bajó o subió desde que lo guardaste.</div>`; return; }
+  const hay = new Set(DATA.map(modeloDe)), faltan = keys.filter(k=>!hay.has(k));
+  if(faltan.length) $("#cuenta").textContent += ` · ${faltan.length} guardado${faltan.length>1?"s":""} hoy sin stock o fuera de las tiendas: ${faltan.map(k=>FAVS[k].nombre).join(", ").slice(0,200)}`;
+}
+
 function filtrar(){
   const q = sinTildes($("#q").value).trim();
   const t = $("#tienda").value, m = $("#marca").value, dmin = +$("#desc").value;
@@ -346,6 +398,7 @@ function filtrar(){
     if(SUB && p.subcategoria!==SUB) return false;
     if(t && p.tienda_nombre!==t) return false;
     if(m && p.marca!==m) return false;
+    if(ACTUAL==="favs") return !q || p._txt.includes(q);   // en favoritos se ve todo lo guardado
     if(p.descuento < dmin) return false;
     if(real && !(p.descuento_real>0.05)) return false;
     if(sosp && p.alertas.some(a=>a!=="precio_lista_inflado")) return false;  // el tachado inflado se muestra con su aviso
@@ -372,36 +425,99 @@ $("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab"); if(b) 
 $("#subs").addEventListener("click",e=>{const b=e.target.closest(".sub"); if(b){SUB=b.dataset.id; pintarSubs(CACHE[ACTUAL].resumen); filtrar();}});
 ["#q","#tienda","#marca","#desc","#orden","#real","#sosp"].forEach(s=>$(s).addEventListener("input",filtrar));
 $("#mas").addEventListener("click",pintar);
-$("#grid").addEventListener("click",e=>{const b=e.target.closest("[data-g]"); if(b) abrirGrupo(b.dataset.g)});
+$("#grid").addEventListener("click",e=>{
+  const f = e.target.closest("[data-fav]");
+  if(f){ const g = GRUPOS.get(f.dataset.fav); const on = toggleFav(f.dataset.fav, g.mejor);
+         f.classList.toggle("on",on); f.textContent = on?"★":"☆"; if(ACTUAL==="favs") abrirFavs(); return; }
+  const b = e.target.closest("[data-g]"); if(b) abrirGrupo(b.dataset.g);
+});
+$("#hist").addEventListener("close",()=>{ if(location.hash.includes("/")) history.replaceState(null,"","#"+ACTUAL); });
+
+// ---------- Estado de las tiendas ----------
+$("#verEstado").addEventListener("click", async ()=>{
+  let j; try{ j = await fetch("data/estado.json",{cache:"no-store"}).then(r=>r.json()); }catch(e){ return; }
+  const ok = j.tiendas.filter(t=>t.productos>0).length;
+  const filas = j.tiendas.map(t=>{
+    const errs = Object.entries(t.errores||{});
+    const est = t.productos>0 ? (errs.length?`<span class="b warn">Parcial</span>`:`<span class="b ok">Funciona</span>`)
+                              : `<span class="b" style="background:#fee2e2;color:#b91c1c">Caída</span>`;
+    return `<tr><td><b>${esc(t.tienda)}</b>${errs.length?`<div style="font-size:11.5px;color:#6b6b6b">${esc(errs.map(([c,e])=>c+": "+e).join(" · ").slice(0,140))}</div>`:""}</td>
+            <td>${t.productos.toLocaleString("es-AR")}</td><td>${est}</td></tr>`;
+  }).join("");
+  $("#histBody").innerHTML = `<button class="x" onclick="document.getElementById('hist').close()" aria-label="Cerrar">×</button>
+    <h2>🛠 Estado de las tiendas</h2>
+    <p style="color:#6b6b6b;font-size:14px;margin:4px 0 0">Última vuelta: ${fechaLarga(j.generado)} · respondieron ${ok} de ${j.tiendas.length} tiendas.</p>
+    <table><thead><tr><th>Tienda</th><th>Productos</th><th>Estado</th></tr></thead><tbody>${filas}</tbody></table>
+    <p style="font-size:12.5px;color:#6b6b6b">"Caída" = la tienda bloqueó al robot o cambió su sitio. Se reintenta sola en cada vuelta.</p>`;
+  $("#hist").showModal();
+});
 $("#hist").addEventListener("click",e=>{ if(e.target.id==="hist") e.target.close(); });
-// Reloj: el robot corre cada 2 horas (a las :17 de las horas pares UTC) y tarda ~20 min en publicar
-const CADA_HORAS = 2, MINUTO = 17, DEMORA_MIN = 20;
+// Reloj: GitHub arranca el robot cada 2 h (a las :17 de las horas pares UTC) pero casi siempre con atraso.
+// Se estima la próxima con el atraso y la duración REALES de la última vuelta (indice.json: generado/terminado).
+const CADA = 2*3600e3, MIN = 60e3;
 const dos = n => String(n).padStart(2,"0");
 function hace(ms){ const m=Math.round(ms/60000); return m<1?"recién":m<60?`hace ${m} min`:`hace ${Math.floor(m/60)} h ${dos(m%60)} min`; }
-function tickReloj(){
-  const ahora = new Date();
-  const ultimo = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), ahora.getUTCDate(),
-                 ahora.getUTCHours() - (ahora.getUTCHours() % CADA_HORAS), MINUTO));
-  if(ultimo > ahora) ultimo.setUTCHours(ultimo.getUTCHours() - CADA_HORAS);
-  const proximo = new Date(ultimo.getTime() + CADA_HORAS*3600e3 + DEMORA_MIN*60e3);
-  const ult = GENERADO ? ` <span>· última: ${hace(ahora-GENERADO)}</span>` : "";
-  if(GENERADO && GENERADO < ultimo && ahora - ultimo < 45*60e3){
-    $("#reloj").innerHTML = `🔄 Actualizando precios ahora… recargá en unos minutos${ult}`; return;
-  }
-  const s = Math.max(0, Math.round((proximo-ahora)/1000));
-  const hora = proximo.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
-  $("#reloj").innerHTML = `⏱ Próxima actualización en <b>${Math.floor(s/3600)}:${dos(Math.floor(s%3600/60))}:${dos(s%60)}</b> <span>(≈ ${hora})</span>${ult}`;
+function turnoAntes(t){ const d=new Date(t); const s=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),d.getUTCHours()-d.getUTCHours()%2,17); return s>t ? s-CADA : s; }
+function proximaPublicacion(ahora){
+  let p;
+  if(GENERADO){
+    const g = GENERADO.getTime(), turno = turnoAntes(g);
+    let atraso = g - turno; if(atraso > 75*MIN) atraso = 30*MIN;          // corrida manual: se asume atraso típico
+    const dura = TERMINADO ? Math.max(3*MIN, TERMINADO - GENERADO) : 11*MIN;
+    p = turno + CADA + atraso + dura + 2*MIN;                              // + ~2 min de publicación
+  } else p = turnoAntes(ahora) + CADA + 30*MIN;
+  while(p < ahora - 50*MIN) p += CADA;                                    // si se saltearon vueltas, la siguiente
+  return p;
 }
+function tickReloj(){
+  const ahora = Date.now(), el = $("#reloj");
+  el.classList.toggle("nuevo", NUEVO);
+  if(NUEVO){ el.innerHTML = `✨ ¡Hay precios nuevos! <u>Tocá acá para verlos</u>`; return; }
+  const ult = GENERADO ? ` <span>· última: ${hace(ahora-GENERADO)}</span>` : "";
+  const p = proximaPublicacion(ahora);
+  if(ahora >= p){ el.innerHTML = `🔄 Actualizando precios… (GitHub a veces se demora unos minutos)${ult}`; return; }
+  const s = Math.round((p-ahora)/1000);
+  const hora = new Date(p).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
+  el.innerHTML = `⏱ Próxima actualización en <b>${Math.floor(s/3600)}:${dos(Math.floor(s%3600/60))}:${dos(s%60)}</b> <span>(≈ ${hora})</span>${ult}`;
+}
+async function chequearNuevos(){
+  if(NUEVO || !GENERADO || document.hidden) return;
+  try{ const j = await fetch("data/indice.json",{cache:"no-store"}).then(r=>r.json());
+       if(new Date(j.generado) > GENERADO){ NUEVO = true; tickReloj(); } }catch(e){}
+}
+$("#reloj").addEventListener("click",()=>{ if(NUEVO) location.reload(); });
+setInterval(chequearNuevos, 90e3);
 tickReloj(); setInterval(tickReloj, 1000);
-window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(h && h!==ACTUAL && (h==="top"||CATS.some(c=>c.id===h))) abrir(h); });
+const valida = c => c==="top" || c==="favs" || CATS.some(x=>x.id===c);
+function leerHash(){ const [c, k] = location.hash.slice(1).split("/"); return {cat:c, key: k ? decodeURIComponent(k) : ""}; }
+window.addEventListener("hashchange", async ()=>{ const {cat, key} = leerHash();
+  if(cat && cat!==ACTUAL && valida(cat)) await abrir(cat);
+  if(key) abrirGrupo(key); });
+
+// ---------- App instalable ----------
+if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+let PEDIDO = null;
+const enApp = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+const esIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+window.addEventListener("beforeinstallprompt", e=>{ e.preventDefault(); PEDIDO = e; $("#instalar").hidden = false; });
+if(esIOS && !enApp) $("#instalar").hidden = false;
+$("#instalar").addEventListener("click", async ()=>{
+  if(PEDIDO){ PEDIDO.prompt(); await PEDIDO.userChoice; PEDIDO = null; $("#instalar").hidden = true; return; }
+  $("#histBody").innerHTML = `<button class="x" onclick="document.getElementById('hist').close()" aria-label="Cerrar">×</button>
+    <h2>📲 Instalar en iPhone</h2><ol style="line-height:1.8"><li>Abrí esta página en <b>Safari</b></li>
+    <li>Tocá el botón <b>Compartir</b> (el cuadrado con la flecha ⬆)</li><li>Elegí <b>"Agregar a inicio"</b></li></ol>`;
+  $("#hist").showModal();
+});
 
 fetch("data/indice.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
-  CATS = j.categorias; GENERADO = new Date(j.generado);
+  CATS = j.categorias; GENERADO = new Date(j.generado); TERMINADO = j.terminado ? new Date(j.terminado) : null; tickReloj();
   const total = CATS.reduce((a,c)=>a+c.productos,0);
   const f = new Date(j.generado);
   $("#meta").textContent = `${total.toLocaleString("es-AR")} productos comparados · actualizado ${f.toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})}`;
 }).catch(()=>{ $("#meta").textContent = ""; })
-  .finally(()=>{ const h = location.hash.slice(1); abrir(h && (h==="top" || CATS.some(c=>c.id===h)) ? h : "top"); });
+  .finally(async ()=>{ const {cat, key} = leerHash();
+    await abrir(valida(cat) ? cat : (key ? key.split("|")[0] : "top"));
+    if(key) abrirGrupo(key); });
 </script>
 </body>
 </html>
