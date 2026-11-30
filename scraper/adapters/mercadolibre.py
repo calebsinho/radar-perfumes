@@ -44,5 +44,6 @@ def scrapear(tienda, cat):
                 "precio": precio,
                 "precio_lista": max(float(it.get("original_price") or 0), precio),
                 "disponible": True,
+                "stock": it.get("available_quantity"),
                 "categorias": cat["id"],
             }

@@ -31,6 +31,7 @@ def scrapear(tienda, cat):
                     "precio": precio,
                     "precio_lista": max(lista, precio),
                     "disponible": bool(v.get("available", True)),
+                    "stock": None,
                     "categorias": f"{p.get('product_type', '')} {' '.join(p.get('tags', []) if isinstance(p.get('tags'), list) else [p.get('tags', '')])}",
                 }
         pagina += 1

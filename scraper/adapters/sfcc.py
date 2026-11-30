@@ -40,6 +40,7 @@ def _parsear(html, base):
             "precio": precio,
             "precio_lista": max(precio, precio_lista),
             "disponible": True,
+            "stock": None,
             "categorias": " ".join(str(gtm.get(k, "")) for k in ("item_category", "item_list_name")),
             "variantes": [],
         }

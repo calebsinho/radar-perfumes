@@ -60,5 +60,6 @@ def scrapear(tienda, cat):
                 "precio": precio,
                 "precio_lista": max(lista, precio),
                 "disponible": bool(v.get("available", True)),
+                "stock": None,
                 "categorias": url,
             }

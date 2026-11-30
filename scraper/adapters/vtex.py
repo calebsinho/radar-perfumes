@@ -36,6 +36,8 @@ def _producto(tienda, p, item, of, nombre, variantes=None):
         "disponible": bool(of.get("IsAvailable", of.get("AvailableQuantity", 0) > 0)),
         "categorias": " ".join(p.get("categories", [])),
         "variantes": variantes or [],
+        # VTEX informa unidades disponibles (algunas tiendas lo topean en 99999 = "mucho stock")
+        "stock": int(of["AvailableQuantity"]) if of.get("AvailableQuantity") is not None else None,
     }
 
 
@@ -85,6 +87,7 @@ def scrapear(tienda, cat):
                     talles = [x.get("name", "").split(" - ")[-1] for x, _ in ofertas][:15]
                     prod = _producto(tienda, p, it, of, p.get("productName", ""), talles)
                     prod["sku"] = f"p{pid}"
+                    prod["stock"] = sum(int(o.get("AvailableQuantity") or 0) for _, o in ofertas)
                     yield prod
                 else:
                     for item in p.get("items", []):

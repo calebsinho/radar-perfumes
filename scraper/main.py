@@ -9,6 +9,7 @@ import argparse
 import json
 import statistics
 from collections import defaultdict
+from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -92,12 +93,27 @@ def scrapear(tiendas, cats, solo_cat=None, solo_tienda=None):
     return con, vistos, resumen, fecha
 
 
+def _cambios(hist):
+    """Historial compacto para la web: solo los momentos en que cambió el precio (más el primero y el último).
+    Cada punto: [fecha ISO, precio, precio_lista]."""
+    out = []
+    for h in hist:
+        if not out or h["precio"] != out[-1][1] or h["precio_lista"] != out[-1][2]:
+            out.append([h["fecha"], h["precio"], h["precio_lista"]])
+    if hist and out[-1][0] != hist[-1]["fecha"]:
+        out.append([hist[-1]["fecha"], hist[-1]["precio"], hist[-1]["precio_lista"]])
+    return out[-40:]
+
+
 def _analizar_producto(con, f, nombres):
-    hist = db.historial(con, f["id"])
-    if not hist:
+    hist60 = db.historial(con, f["id"], dias=60)
+    if not hist60:
         return None
+    limite30 = (datetime.now(timezone.utc) - timedelta(days=30)).isoformat()
+    hist = [h for h in hist60 if h["fecha"] >= limite30] or hist60[-1:]
     precio, lista = hist[-1]["precio"], hist[-1]["precio_lista"]
     precios = [h["precio"] for h in hist]
+    minimo = min(hist60, key=lambda h: (h["precio"], h["fecha"]))
     desc_lista = round(1 - precio / lista, 3) if lista > precio else 0.0
     habitual = statistics.median(precios) if len(precios) >= MIN_PUNTOS_HISTORIAL else None
     desc_real = round(1 - precio / habitual, 3) if habitual and habitual > precio else (0.0 if habitual else None)
@@ -113,11 +129,13 @@ def _analizar_producto(con, f, nombres):
         "categoria": f["categoria"], "subcategoria": f["subcategoria"],
         "nombre": f["nombre"], "marca": f["marca"], "url": f["url"], "imagen": f["imagen"],
         "ml": f["ml"], "clave": f["clave"], "variantes": json.loads(f["variantes"] or "[]"),
+        "stock": f.get("stock"),
         "precio": precio, "precio_lista": lista,
         "descuento": desc_lista, "descuento_real": desc_real,
         "minimo_30d": min(precios), "puntos_historial": len(precios),
         "minimo_historico": len(precios) >= MIN_PUNTOS_HISTORIAL and precio <= min(precios),
-        "historial": [[h["fecha"][:10], h["precio"]] for h in hist][-20:],
+        "historial": _cambios(hist60),
+        "desde": hist60[0]["fecha"], "minimo_60d": minimo["precio"], "minimo_60d_fecha": minimo["fecha"],
         "alertas": alertas,
     }
 

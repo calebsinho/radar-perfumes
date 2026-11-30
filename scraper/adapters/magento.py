@@ -33,6 +33,7 @@ def _parsear(html):
             "precio": precio,
             "precio_lista": max(precio, lista),
             "disponible": True,
+            "stock": None,
             "categorias": "",
             "variantes": [],
         }
