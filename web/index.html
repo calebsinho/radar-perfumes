@@ -3,32 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Radar de Perfumes — las mejores promos de Argentina</title>
+<title>Radar de Ofertas — las mejores promos de Argentina</title>
+<meta name="description" content="Compará precios de perfumes, maquillaje, tecnología, electro, ropa y zapatillas entre tiendas argentinas y encontrá promos reales.">
 <style>
   :root{--bg:#f6f5f2;--card:#fff;--txt:#1b1b1b;--sub:#6b6b6b;--line:#e4e2dc;--acc:#c2410c;--ok:#15803d;--warn:#b45309;--chip:#f1efe9}
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--txt)}
-  header{padding:28px 20px 12px;max-width:1240px;margin:auto}
+  header{padding:24px 20px 8px;max-width:1240px;margin:auto}
   h1{margin:0;font-size:28px;letter-spacing:-.5px}
   h1 span{color:var(--acc)}
   .meta{color:var(--sub);font-size:14px;margin-top:6px}
-  .filtros{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
-  .filtros .in{max-width:1240px;margin:auto;padding:12px 20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .tabs{max-width:1240px;margin:auto;padding:10px 20px 0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tab{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px;font:inherit;font-size:15px;cursor:pointer;white-space:nowrap}
+  .tab.on{background:var(--txt);color:#fff;border-color:var(--txt)}
+  .tab small{opacity:.6;margin-left:4px}
+  .filtros{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);margin-top:10px}
+  .filtros .in{max-width:1240px;margin:auto;padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .subs{max-width:1240px;margin:auto;padding:0 20px 10px;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+  .subs:empty{display:none}
+  .sub{flex:none;border:1px solid var(--line);background:var(--chip);border-radius:999px;padding:6px 12px;font:inherit;font-size:13.5px;cursor:pointer}
+  .sub.on{background:var(--acc);border-color:var(--acc);color:#fff}
   input,select{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
   input[type=search]{flex:1;min-width:200px}
   label.chk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--sub)}
   main{max-width:1240px;margin:auto;padding:18px 20px 60px}
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
   .img{aspect-ratio:1;background:#fff;display:flex;align-items:center;justify-content:center;position:relative}
   .img img{max-width:85%;max-height:85%;object-fit:contain}
   .off{position:absolute;top:10px;left:10px;background:var(--acc);color:#fff;font-weight:700;font-size:14px;padding:4px 9px;border-radius:8px}
+  .cat{position:absolute;top:10px;right:10px;background:#fff;border:1px solid var(--line);font-size:12px;padding:3px 8px;border-radius:8px}
   .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:6px;flex:1}
   .marca{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--sub)}
   .nombre{font-size:15px;font-weight:600;line-height:1.3}
   .precio{font-size:22px;font-weight:750}
   .lista{color:var(--sub);text-decoration:line-through;font-size:14px;margin-left:6px;font-weight:400}
-  .tienda{font-size:13px;color:var(--sub)}
+  .tienda,.talles{font-size:13px;color:var(--sub)}
   .badges{display:flex;flex-wrap:wrap;gap:5px}
   .b{font-size:11.5px;padding:3px 8px;border-radius:20px;background:var(--chip);color:var(--txt)}
   .b.ok{background:#dcfce7;color:var(--ok)} .b.warn{background:#fef3c7;color:var(--warn)}
@@ -36,32 +47,36 @@
   .otras a{color:var(--sub)}
   .btn{display:block;text-align:center;background:var(--txt);color:#fff;text-decoration:none;padding:9px;border-radius:10px;font-weight:600;font-size:14px;margin-top:6px}
   svg.spark{width:100%;height:28px}
-  .vacio{padding:60px 20px;text-align:center;color:var(--sub)}
+  .vacio{padding:60px 20px;text-align:center;color:var(--sub);grid-column:1/-1}
   .mas{display:block;margin:24px auto 0;padding:10px 22px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;cursor:pointer}
   footer{max-width:1240px;margin:auto;padding:0 20px 40px;color:var(--sub);font-size:12.5px}
 </style>
 </head>
 <body>
 <header>
-  <h1>Radar de <span>Perfumes</span></h1>
-  <div class="meta" id="meta">Cargando ofertas…</div>
+  <h1>Radar de <span>Ofertas</span></h1>
+  <div class="meta" id="meta">Cargando…</div>
 </header>
+<nav class="tabs" id="tabs"></nav>
 
-<div class="filtros"><div class="in">
-  <input type="search" id="q" placeholder="Buscá un perfume o marca (ej: Sauvage, Lattafa, 212)">
-  <select id="tienda"><option value="">Todas las tiendas</option></select>
-  <select id="marca"><option value="">Todas las marcas</option></select>
-  <select id="desc">
-    <option value="0">Cualquier descuento</option><option value="0.2">20% OFF o más</option>
-    <option value="0.3">30% OFF o más</option><option value="0.5">50% OFF o más</option>
-  </select>
-  <select id="orden">
-    <option value="desc">Mayor descuento</option><option value="ahorro">Mayor ahorro en $</option>
-    <option value="barato">Más barato</option><option value="caro">Más caro</option>
-  </select>
-  <label class="chk"><input type="checkbox" id="real"> Solo promos reales</label>
-  <label class="chk"><input type="checkbox" id="sosp" checked> Ocultar sospechosos</label>
-</div></div>
+<div class="filtros">
+  <div class="in">
+    <input type="search" id="q" placeholder="Buscá un producto o marca">
+    <select id="tienda"><option value="">Todas las tiendas</option></select>
+    <select id="marca"><option value="">Todas las marcas</option></select>
+    <select id="desc">
+      <option value="0">Cualquier descuento</option><option value="0.2">20% OFF o más</option>
+      <option value="0.3">30% OFF o más</option><option value="0.5">50% OFF o más</option>
+    </select>
+    <select id="orden">
+      <option value="desc">Mayor descuento</option><option value="ahorro">Mayor ahorro en $</option>
+      <option value="barato">Más barato</option><option value="caro">Más caro</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="real"> Solo promos reales</label>
+    <label class="chk"><input type="checkbox" id="sosp" checked> Ocultar sospechosos</label>
+  </div>
+  <div class="subs" id="subs"></div>
+</div>
 
 <main>
   <div class="grid" id="grid"></div>
@@ -75,13 +90,15 @@
 <script>
 const $ = s => document.querySelector(s);
 const pesos = n => "$" + Math.round(n).toLocaleString("es-AR");
+const sinTildes = s => (s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 const ALERTAS = {
   descuento_muy_alto: "⚠ Descuento raro, revisá",
   precio_lista_inflado: "⚠ Precio tachado inflado",
   muy_por_debajo_de_otras_tiendas: "⚠ Muy por debajo del resto"
 };
-let DATA = [], VISIBLES = [], PAGINA = 0;
-const POR_PAGINA = 60;
+let CATS = [], CACHE = {}, ACTUAL = null, SUB = "", DATA = [], VISIBLES = [], PAGINA = 0;
+const POR_PAGINA = 48;
+const emojiDe = id => (CATS.find(c=>c.id===id)||{}).emoji || "";
 
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 
@@ -99,14 +116,17 @@ function tarjeta(p){
   if(p.descuento_real === null && p.descuento > 0) badges.push(`<span class="b">Sin historial aún</span>`);
   (p.alertas||[]).forEach(a=>badges.push(`<span class="b warn">${ALERTAS[a]||a}</span>`));
   const otras = (p.otras_tiendas||[]).slice(0,3).map(o=>`<a href="${esc(o.url)}" target="_blank" rel="noopener">${esc(o.tienda)} ${pesos(o.precio)}</a>`).join(" · ");
+  const talles = (p.variantes||[]).filter(Boolean);
   return `<article class="card">
     <div class="img">${p.imagen?`<img loading="lazy" src="${esc(p.imagen)}" alt="">`:""}
-      ${p.descuento>0.01?`<span class="off">-${Math.round(p.descuento*100)}%</span>`:""}</div>
+      ${p.descuento>0.01?`<span class="off">-${Math.round(p.descuento*100)}%</span>`:""}
+      ${ACTUAL==="top"?`<span class="cat">${emojiDe(p.categoria)}</span>`:""}</div>
     <div class="body">
       <div class="marca">${esc(p.marca)}</div>
       <div class="nombre">${esc(p.nombre)}</div>
       <div class="precio">${pesos(p.precio)}${p.precio_lista>p.precio?`<span class="lista">${pesos(p.precio_lista)}</span>`:""}</div>
       <div class="tienda">en ${esc(p.tienda_nombre)}</div>
+      ${talles.length>1?`<div class="talles">Talles: ${esc(talles.slice(0,10).join(" · "))}${talles.length>10?"…":""}</div>`:""}
       ${badges.length?`<div class="badges">${badges.join("")}</div>`:""}
       ${spark(p.historial)}
       ${otras?`<div class="otras">También: ${otras}</div>`:""}
@@ -114,12 +134,49 @@ function tarjeta(p){
     </div></article>`;
 }
 
+function pintarTabs(){
+  const todas = [{id:"top",nombre:"Top ofertas",emoji:"🔥"}, ...CATS];
+  $("#tabs").innerHTML = todas.map(c=>`<button class="tab ${c.id===ACTUAL?"on":""}" data-id="${esc(c.id)}">${c.emoji} ${esc(c.nombre)}${c.productos?`<small>${c.productos.toLocaleString("es-AR")}</small>`:""}</button>`).join("");
+}
+
+function pintarSubs(resumen){
+  const subs = (resumen.subcategorias||[]).filter(s=>s.productos>0);
+  $("#subs").innerHTML = subs.length ? [`<button class="sub ${SUB===""?"on":""}" data-id="">Todo</button>`,
+    ...subs.map(s=>`<button class="sub ${SUB===s.id?"on":""}" data-id="${esc(s.id)}">${esc(s.nombre)} <small>${s.productos}</small></button>`)].join("") : "";
+}
+
+function llenarSelects(){
+  const tiendas = [...new Set(DATA.map(p=>p.tienda_nombre))].sort((a,b)=>a.localeCompare(b));
+  $("#tienda").innerHTML = `<option value="">Todas las tiendas</option>` + tiendas.map(t=>`<option>${esc(t)}</option>`).join("");
+  const marcas = [...new Set(DATA.map(p=>p.marca).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  $("#marca").innerHTML = `<option value="">Todas las marcas</option>` + marcas.map(m=>`<option>${esc(m)}</option>`).join("");
+}
+
+async function abrir(id){
+  ACTUAL = id; SUB = ""; location.hash = id; pintarTabs();
+  $("#grid").innerHTML = `<div class="vacio">Cargando…</div>`; $("#mas").hidden = true;
+  try{
+    if(!CACHE[id]){
+      const r = await fetch(`data/${id==="top"?"ofertas":id}.json`,{cache:"no-store"});
+      const j = await r.json();
+      j.productos.forEach(p=>p._txt = sinTildes(p.nombre+" "+p.marca));
+      CACHE[id] = j;
+    }
+    DATA = CACHE[id].productos;
+    pintarSubs(CACHE[id].resumen); llenarSelects(); filtrar();
+  }catch(e){
+    $("#subs").innerHTML = "";
+    $("#grid").innerHTML = `<div class="vacio">Esta categoría todavía no tiene datos. Se llena en la próxima actualización.</div>`;
+  }
+}
+
 function filtrar(){
-  const q = $("#q").value.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").trim();
+  const q = sinTildes($("#q").value).trim();
   const t = $("#tienda").value, m = $("#marca").value, dmin = +$("#desc").value;
   const real = $("#real").checked, sosp = $("#sosp").checked;
   VISIBLES = DATA.filter(p=>{
-    if(t && p.tienda!==t) return false;
+    if(SUB && p.subcategoria!==SUB) return false;
+    if(t && p.tienda_nombre!==t) return false;
     if(m && p.marca!==m) return false;
     if(p.descuento < dmin) return false;
     if(real && !(p.descuento_real>0.05)) return false;
@@ -127,8 +184,7 @@ function filtrar(){
     if(q && !p._txt.includes(q)) return false;
     return true;
   });
-  const o = $("#orden").value;
-  const key = {desc:p=>-(p.descuento_real ?? p.descuento), ahorro:p=>-(p.precio_lista-p.precio), barato:p=>p.precio, caro:p=>-p.precio}[o];
+  const key = {desc:p=>-(p.descuento_real ?? p.descuento), ahorro:p=>-(p.precio_lista-p.precio), barato:p=>p.precio, caro:p=>-p.precio}[$("#orden").value];
   VISIBLES.sort((a,b)=>key(a)-key(b));
   PAGINA = 0; $("#grid").innerHTML = ""; pintar();
 }
@@ -138,23 +194,21 @@ function pintar(){
   $("#grid").insertAdjacentHTML("beforeend", trozo.map(tarjeta).join(""));
   PAGINA++;
   $("#mas").hidden = PAGINA*POR_PAGINA >= VISIBLES.length;
-  if(!VISIBLES.length) $("#grid").innerHTML = `<div class="vacio">No hay perfumes con esos filtros.</div>`;
+  if(!VISIBLES.length) $("#grid").innerHTML = `<div class="vacio">No hay productos con esos filtros.</div>`;
 }
 
-fetch("data/ofertas.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
-  DATA = j.productos.map(p=>({...p,_txt:(p.nombre+" "+p.marca).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")}));
-  const f = new Date(j.generado);
-  $("#meta").textContent = `${DATA.length.toLocaleString("es-AR")} perfumes de ${j.tiendas.length} tiendas · actualizado ${f.toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})}`;
-  j.tiendas.forEach(t=>$("#tienda").insertAdjacentHTML("beforeend",`<option value="${esc(t.id)}">${esc(t.nombre)} (${t.productos})</option>`));
-  [...new Set(DATA.map(p=>p.marca).filter(Boolean))].sort((a,b)=>a.localeCompare(b)).forEach(m=>$("#marca").insertAdjacentHTML("beforeend",`<option>${esc(m)}</option>`));
-  filtrar();
-}).catch(()=>{
-  $("#meta").textContent = "";
-  $("#grid").innerHTML = `<div class="vacio">Todavía no hay datos. Esperá a que termine la primera actualización.</div>`;
-});
-
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab"); if(b) abrir(b.dataset.id)});
+$("#subs").addEventListener("click",e=>{const b=e.target.closest(".sub"); if(b){SUB=b.dataset.id; pintarSubs(CACHE[ACTUAL].resumen); filtrar();}});
 ["#q","#tienda","#marca","#desc","#orden","#real","#sosp"].forEach(s=>$(s).addEventListener("input",filtrar));
 $("#mas").addEventListener("click",pintar);
+
+fetch("data/indice.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
+  CATS = j.categorias;
+  const total = CATS.reduce((a,c)=>a+c.productos,0);
+  const f = new Date(j.generado);
+  $("#meta").textContent = `${total.toLocaleString("es-AR")} productos comparados · actualizado ${f.toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"})}`;
+}).catch(()=>{ $("#meta").textContent = ""; })
+  .finally(()=>{ const h = location.hash.slice(1); abrir(h && (h==="top" || CATS.some(c=>c.id===h)) ? h : "top"); });
 </script>
 </body>
 </html>
