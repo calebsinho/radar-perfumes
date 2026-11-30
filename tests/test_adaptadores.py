@@ -113,6 +113,31 @@ def test_sfcc_pwa_puma():
     assert subcategoria(a, CAT["ropa"]["subcategorias"]) == "zapatillas"
 
 
+def test_megatone():
+    from scraper.adapters import megatone
+    html = (FIX / "megatone_listado.html").read_text(encoding="utf-8")
+    prods = list(megatone._parsear(html, "https://www.megatone.net", "electrodomesticos/heladeras-freezers"))
+    assert len(prods) == 3, prods
+    a, b, c = prods
+    assert a["sku"] == "MKT0241BGH" and a["precio"] == 1429999 and a["precio_lista"] == 1914999 and a["marca"] == "Bgh", a
+    assert a["nombre"] == "Heladera inverter no frost bgh 312l brc330i1a", a["nombre"]   # nombre cortado -> desde el link
+    assert a["url"] == "https://www.megatone.net/producto/heladera-inverter-no-frost-bgh-312l-brc330i1a_MKT0241BGH/"
+    assert b["precio"] == b["precio_lista"] == 279999 and b["sku"] == "KIT0604MOT", b   # sin descuento: tachado vacío
+    assert c["nombre"] == "Pava Eléctrica Atma 1.7L" and c["marca"] == "Atma", c
+    assert pasa_filtro(a, CAT["electro"]["filtro"]) and pasa_filtro(c, CAT["electro"]["filtro"])
+    tienda = {"url": "https://www.megatone.net", "listados": {"electro": ["a/b", "c/d"]}}
+    with mock.patch.object(megatone, "get", return_value=Resp(html)) as g:
+        out = list(megatone.scrapear(tienda, {"id": "electro"}))
+    assert len(out) == 3 and g.call_count == 2 and g.call_args[0][0] == "https://www.megatone.net/listado/c/d/"
+
+
+def test_magento_marca_tienda():
+    html = (FIX / "magento_opensports.html").read_text(encoding="utf-8")
+    with mock.patch.object(magento, "get", return_value=Resp(html)):
+        out = list(magento.scrapear({"url": "https://www.rapsodia.com.ar", "marca": "Rapsodia", "max_paginas": 2}, {"terminos": ["remera"]}))
+    assert out and all(p["marca"] == "Rapsodia" for p in out)
+
+
 if __name__ == "__main__":
-    test_sfcc(); test_magento(); test_marcas(); test_vtex_espacios_y_fallas(); test_sfcc_pwa_puma()
-    print("Adaptadores VTEX, Salesforce, Salesforce PWA (Puma) y Magento OK")
+    test_sfcc(); test_magento(); test_marcas(); test_vtex_espacios_y_fallas(); test_sfcc_pwa_puma(); test_megatone(); test_magento_marca_tienda()
+    print("Adaptadores VTEX, Salesforce, Salesforce PWA (Puma), Magento y Megatone OK")

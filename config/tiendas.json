@@ -1,5 +1,5 @@
 {
-  "_ayuda": "Tiendas disponibles. plataforma: vtex | sfcc | sfcc_pwa | magento | shopify | tiendanube | mercadolibre. verificada:false = no la pude probar, si falla se saltea sola. Qué tienda va en qué categoría se define en categorias.json.",
+  "_ayuda": "Tiendas disponibles. plataforma: vtex | sfcc | sfcc_pwa | magento | megatone | shopify | tiendanube | mercadolibre. verificada:false = no la pude probar, si falla se saltea sola. Qué tienda va en qué categoría se define en categorias.json.",
   "tiendas": [
     {"id": "farmacity",   "nombre": "Farmacity",    "plataforma": "vtex", "url": "https://www.farmacity.com",               "verificada": true},
     {"id": "simplicity",  "nombre": "Simplicity",   "plataforma": "vtex", "url": "https://www.simplicity.com.ar",           "verificada": true},
@@ -11,12 +11,14 @@
     {"id": "naldo",       "nombre": "Naldo",        "plataforma": "vtex", "url": "https://www.naldo.com.ar",                "verificada": true},
     {"id": "oncity",      "nombre": "OnCity",       "plataforma": "vtex", "url": "https://www.oncity.com",                  "verificada": true},
     {"id": "carrefour",   "nombre": "Carrefour",    "plataforma": "vtex", "url": "https://www.carrefour.com.ar",            "verificada": true},
-    {"id": "megatone",    "nombre": "Megatone",     "plataforma": "vtex", "url": "https://www.megatone.net",                "verificada": false},
+    {"id": "megatone",    "nombre": "Megatone",     "plataforma": "megatone", "url": "https://www.megatone.net", "verificada": true,
+     "_nota": "Lee la primera página (20 productos) de cada subcategoría; el buscador de la tienda es un servicio externo",
+     "listados": {"tecnologia": ["tecnologia/celulares/smartphones-celulares", "tecnologia/celulares/smartwatch", "tecnologia/informatica/notebooks", "tecnologia/tablet/tablet-mas-7-pulgadas", "tecnologia/videojuegos/notebook-pc-gamer", "tecnologia/videojuegos", "tecnologia/informatica", "tv-audio-video/tv-led-smart-tv", "tv-audio-video/tv-led-smart-tv/tv-mas-51-pulgadas", "tv-audio-video/tv-led-smart-tv/tv-32-hasta-43-pulgadas", "tv-audio-video/audio-instrumentos/auriculares", "tv-audio-video/audio-instrumentos/parlantes", "tv-audio-video/audio-instrumentos/parlantes-inalambricos"], "electro": ["electrodomesticos/heladeras-freezers", "electrodomesticos/heladeras-freezers/heladeras-freezer-nofrost", "electrodomesticos/heladeras-freezers/heladeras-con-freezer", "electrodomesticos/heladeras-freezers/freezers", "electrodomesticos/lavado", "electrodomesticos/lavado/lavarropas", "electrodomesticos/climatizacion", "electrodomesticos/climatizacion/aires-acondicionados-split", "electrodomesticos/climatizacion/ventiladores", "electrodomesticos/climatizacion/estufas-radiantes", "electrodomesticos/cocinas-hornos", "electrodomesticos/cocinas-hornos/cocinas", "electrodomesticos/cocinas-hornos/hornos", "electrodomesticos/cocinas-hornos/microondas", "electrodomesticos/cocina-electro", "electrodomesticos/cocina-electro/cafeteras", "electrodomesticos/cocina-electro/pavas-electricas", "electrodomesticos/cocina-electro/freidoras-electricas", "electrodomesticos/hogar-limpieza", "electrodomesticos/hogar-limpieza/aspiradoras", "electrodomesticos/termotanques-calefones"]}},
     {"id": "cetrogar",    "nombre": "Cetrogar",     "plataforma": "vtex", "url": "https://www.cetrogar.com.ar",             "verificada": false},
     {"id": "motorola",    "nombre": "Motorola",     "plataforma": "vtex", "url": "https://www.motorola.com.ar",             "verificada": true},
     {"id": "provinciacompras", "nombre": "Provincia Compras", "plataforma": "vtex", "url": "https://www.provinciacompras.com.ar", "verificada": true,
      "_nota": "Marketplace del Banco Provincia: varios vendedores, se toma la oferta más barata con stock"},
-    {"id": "musimundo",   "nombre": "Musimundo",    "plataforma": "vtex", "url": "https://www.musimundo.com",               "verificada": false},
+    {"id": "musimundo",   "nombre": "Musimundo",    "plataforma": "vtex", "url": "https://www.musimundo.com", "verificada": false, "_nota": "Desactivada: tienda online en mantenimiento (nov 2026)"},
 
     {"id": "grid",        "nombre": "Grid",         "plataforma": "vtex", "url": "https://www.grid.com.ar",                 "verificada": true},
     {"id": "sporting",    "nombre": "Sporting",     "plataforma": "vtex", "url": "https://www.sporting.com.ar",             "verificada": true},
@@ -28,8 +30,8 @@
     {"id": "nike",        "nombre": "Nike",         "plataforma": "vtex", "url": "https://www.nike.com.ar",                 "verificada": true, "_nota": "API abierta desde navegador; si falla en GitHub es por anti-bots"},
     {"id": "puma",        "nombre": "Puma",         "plataforma": "sfcc_pwa", "url": "https://ar.puma.com", "marca": "Puma", "verificada": true},
     {"id": "topper",      "nombre": "Topper",       "plataforma": "vtex", "url": "https://www.topper.com.ar",               "verificada": true},
-    {"id": "kevingston",  "nombre": "Kevingston",   "plataforma": "vtex", "url": "https://www.kevingston.com",              "verificada": false},
-    {"id": "rapsodia",    "nombre": "Rapsodia",     "plataforma": "vtex", "url": "https://www.rapsodia.com.ar",             "verificada": false},
+    {"id": "kevingston",  "nombre": "Kevingston",   "plataforma": "vtex", "url": "https://www.kevingston.com", "verificada": false, "_nota": "Desactivada: carga los productos con JavaScript privado"},
+    {"id": "rapsodia",    "nombre": "Rapsodia",     "plataforma": "magento", "url": "https://www.rapsodia.com.ar", "marca": "Rapsodia", "max_paginas": 8, "verificada": true},
 
     {"id": "mercadolibre","nombre": "Mercado Libre","plataforma": "mercadolibre", "_nota": "Necesita ML_TOKEN. Usa los términos de cada categoría."}
   ]

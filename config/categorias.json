@@ -40,7 +40,7 @@
     },
     {
       "id": "tecnologia", "nombre": "Tecnología", "emoji": "📱",
-      "tiendas": ["naldo", "oncity", "carrefour", "motorola", "provinciacompras", "megatone", "cetrogar", "musimundo"],
+      "tiendas": ["naldo", "oncity", "carrefour", "motorola", "provinciacompras", "megatone", "cetrogar"],
       "terminos": ["celular", "smartphone", "notebook", "tablet", "smart tv", "monitor", "auriculares", "parlante",
                    "consola", "playstation", "smartwatch", "impresora", "pc gamer", "teclado", "mouse", "joystick"],
       "filtro": {
@@ -53,7 +53,7 @@
     },
     {
       "id": "electro", "nombre": "Electrodomésticos", "emoji": "🏠",
-      "tiendas": ["naldo", "oncity", "carrefour", "provinciacompras", "megatone", "cetrogar", "musimundo"],
+      "tiendas": ["naldo", "oncity", "carrefour", "provinciacompras", "megatone", "cetrogar"],
       "terminos": ["heladera", "lavarropas", "aire acondicionado", "microondas", "cafetera", "freidora de aire", "aspiradora",
                    "ventilador", "cocina", "horno electrico", "pava electrica", "secarropas", "lavavajillas", "termotanque"],
       "filtro": {
@@ -65,7 +65,7 @@
     },
     {
       "id": "ropa", "nombre": "Ropa y zapatillas", "emoji": "👟",
-      "tiendas": ["grid", "sporting", "dexter", "moov", "stockcenter", "solodeportes", "opensports", "topper", "puma", "provinciacompras", "nike", "kevingston", "rapsodia"],
+      "tiendas": ["grid", "sporting", "dexter", "moov", "stockcenter", "solodeportes", "opensports", "topper", "puma", "provinciacompras", "nike", "rapsodia"],
       "terminos": ["zapatillas", "remera", "buzo", "campera", "pantalon", "jogging", "short", "calza", "medias", "gorra", "mochila", "camiseta"],
       "agrupar_variantes": true,
       "filtro": {

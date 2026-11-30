@@ -1,4 +1,4 @@
-"""Tiendas Magento (Solo Deportes, Open Sports).
+"""Tiendas Magento (Solo Deportes, Open Sports, Rapsodia).
 
 Su API (GraphQL) está cerrada, así que se lee la página de resultados de búsqueda
 (/catalogsearch/result/?q=...&p=N). Cada producto trae data-price-type="finalPrice"
@@ -54,6 +54,9 @@ def scrapear(tienda, cat):
                     continue
                 vistos.add(p["sku"])
                 nuevos += 1
+                if tienda.get("marca"):  # tienda de una sola marca (ej. Rapsodia)
+                    p["marca"] = tienda["marca"]
+                    p["nombre"] = p["nombre"][:1].upper() + p["nombre"][1:]
                 yield p
             # Magento repite la última página cuando te pasás: si no hay nada nuevo, cortar
             if nuevos == 0:
