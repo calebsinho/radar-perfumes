@@ -13,7 +13,7 @@ from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from . import db
+from . import db, iconos, telegram
 from .adapters import magento, mercadolibre, sfcc, sfcc_pwa, shopify, tiendanube, vtex
 from .normalizar import clave, mililitros, pasa_filtro, subcategoria
 
@@ -168,7 +168,7 @@ def analizar(con, vistos, tiendas, cats, fecha, resumen):
     nombres = {k: t["nombre"] for k, t in tiendas.items()}
     destino = RAIZ / "web" / "data"
     destino.mkdir(parents=True, exist_ok=True)
-    indice, top = [], []
+    indice, top, todas = [], [], []
 
     for cat in cats:
         filas = [dict(r) for r in con.execute(
@@ -198,6 +198,7 @@ def analizar(con, vistos, tiendas, cats, fecha, resumen):
             ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
         indice.append(res)
         top += [p for p in salida if not p["alertas"] and _orden(p) >= 0.15]
+        todas += salida
         print(f"✓ {cat['nombre']}: {len(salida)} productos")
 
     # Top ofertas de todas las categorías: primero las promos reales, después las de precio tachado
@@ -207,7 +208,8 @@ def analizar(con, vistos, tiendas, cats, fecha, resumen):
                                          "subcategorias": [], "tiendas": []},
          "productos": top[:TOP_OFERTAS]}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (destino / "indice.json").write_text(json.dumps(
-        {"generado": fecha, "categorias": indice}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        {"generado": fecha, "terminado": db.ahora(), "categorias": indice}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return todas
 
 
 def main():
@@ -217,8 +219,13 @@ def main():
     ap.add_argument("--config", default=str(RAIZ / "config"))
     args = ap.parse_args()
     tiendas, cats = cargar_config(args.config)
+    iconos.escribir(RAIZ / "web")
     con, vistos, resumen, fecha = scrapear(tiendas, cats, args.categoria, args.tienda)
-    analizar(con, vistos, tiendas, cats, fecha, resumen)
+    todas = analizar(con, vistos, tiendas, cats, fecha, resumen)
+    try:
+        telegram.avisar(con, todas)
+    except Exception as e:  # un problema con Telegram nunca frena la actualización de la web
+        print(f"✗ Telegram: {e}")
     db.podar(con)
 
 

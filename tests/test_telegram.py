@@ -1,0 +1,61 @@
+"""Prueba los avisos de Telegram sin conectarse a Telegram (API simulada)."""
+import sqlite3
+import sys
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from scraper import telegram  # noqa: E402
+
+
+def oferta(id_, desc_real, precio, nombre="Zapatillas Puma Court", alertas=()):
+    return {"id": id_, "categoria": "ropa", "clave": f"puma|{nombre.lower()}||", "nombre": nombre, "marca": "Puma",
+            "tienda_nombre": "Puma", "url": "https://ar.puma.com/x", "imagen": "", "precio": precio, "precio_lista": precio * 2,
+            "descuento_real": desc_real, "alertas": list(alertas), "subcategoria": "zapatillas", "minimo_historico": True}
+
+
+class Falso:
+    def __init__(self, updates):
+        self.updates, self.enviados = updates, []
+
+    def __call__(self, url, json=None, timeout=None):
+        metodo = url.rsplit("/", 1)[1]
+        res = self.updates if metodo == "getUpdates" else True
+        if metodo == "getUpdates":
+            self.updates = []
+        else:
+            self.enviados.append((json["chat_id"], json.get("text") or json.get("caption")))
+        return mock.Mock(status_code=200, json=lambda: {"ok": True, "result": res})
+
+
+def test_telegram():
+    con = sqlite3.connect(":memory:")
+    ups = [{"update_id": 5, "message": {"chat": {"id": 111}, "text": "/start"}},
+           {"update_id": 6, "message": {"chat": {"id": 222}, "text": "/minimo 50"}},
+           {"update_id": 7, "message": {"chat": {"id": 333}, "text": "/buscar perfume"}}]
+    f = Falso(ups)
+    ofertas = [oferta("a", 0.45, 1000), oferta("b", 0.40, 900),  # mismo modelo: va la más barata (b)
+               oferta("c", 0.35, 500, "Remera Puma Ess"), oferta("d", 0.9, 10, "Raro", alertas=["descuento_muy_alto"]),
+               oferta("e", 0.10, 100, "Medias Puma")]
+    with mock.patch.object(telegram.requests, "post", side_effect=f):
+        telegram.avisar(con, ofertas, token="T")
+    ofertas_111 = [t for c, t in f.enviados if c == 111 and t.startswith("🔥")]
+    assert len(ofertas_111) == 2 and "-40% real" in ofertas_111[0] and "Remera" in ofertas_111[1], ofertas_111
+    assert "#ropa/ropa%7Cpuma%7C" in ofertas_111[0], ofertas_111[0]   # link a la tarjeta en la web
+    assert not [t for c, t in f.enviados if c == 222 and t.startswith("🔥")]   # pidió 50% o más
+    assert not [t for c, t in f.enviados if c == 333 and t.startswith("🔥")]   # solo perfumes
+    assert any(c == 222 and "ahora: 50%" in t for c, t in f.enviados)  # respuesta al comando
+    # segunda vuelta: no repite, salvo que baje 3% o más
+    f.enviados = []
+    ofertas[1]["precio"] = 850
+    with mock.patch.object(telegram.requests, "post", side_effect=f):
+        telegram.avisar(con, ofertas, token="T")
+    assert [c for c, t in f.enviados] == [111], f.enviados
+    assert con.execute("SELECT valor FROM tg_estado").fetchone()[0] == "8"
+    # sin token no hace nada
+    assert telegram.avisar(con, ofertas, token="") == 0
+
+
+if __name__ == "__main__":
+    test_telegram()
+    print("Telegram OK")
