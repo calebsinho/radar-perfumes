@@ -49,11 +49,12 @@ def scrapear(tienda, cat):
             r = get(f"{base}/api/catalog_system/pub/products/search",
                     params={"ft": termino, "_from": desde, "_to": desde + PAGINA - 1})
             if r is None or r.status_code not in (200, 206):
-                return  # la tienda no responde o no es VTEX: no insistir con otros términos
+                # Se corta acá y el motivo queda en el log (bloqueo, otra plataforma, caída)
+                raise RuntimeError(f"HTTP {getattr(r, 'status_code', 'sin respuesta')} en la API de VTEX")
             try:
                 productos = r.json()
             except ValueError:
-                return
+                raise RuntimeError("no devolvió JSON (otra plataforma o protección anti-bots)")
             if not isinstance(productos, list) or not productos:
                 break
 

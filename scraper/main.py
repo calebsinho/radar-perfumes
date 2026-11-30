@@ -13,11 +13,12 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import db
-from .adapters import mercadolibre, shopify, tiendanube, vtex
+from .adapters import magento, mercadolibre, sfcc, shopify, tiendanube, vtex
 from .normalizar import clave, mililitros, pasa_filtro, subcategoria
 
 RAIZ = Path(__file__).resolve().parent.parent
-ADAPTADORES = {"vtex": vtex, "shopify": shopify, "tiendanube": tiendanube, "mercadolibre": mercadolibre}
+ADAPTADORES = {"vtex": vtex, "sfcc": sfcc, "magento": magento, "shopify": shopify,
+               "tiendanube": tiendanube, "mercadolibre": mercadolibre}
 
 DESCUENTO_SOSPECHOSO = 0.70   # más de 70% OFF: posible error de precio o réplica
 MIN_PUNTOS_HISTORIAL = 3      # cuántos registros hacen falta para opinar sobre el "precio habitual"
@@ -38,7 +39,7 @@ def id_producto(cat_id, tienda_id, sku):
 
 def _scrapear_tienda(tienda, cats):
     """Corre en su propio hilo: una tienda, todas sus categorías."""
-    salida, resumen = [], {}
+    salida, resumen, errores = [], {}, {}
     for cat in cats:
         n = 0
         try:
@@ -54,10 +55,11 @@ def _scrapear_tienda(tienda, cats):
                 salida.append(p)
                 n += 1
         except Exception as e:  # una tienda caída no frena al resto
-            print(f"  ✗ {tienda['nombre']} / {cat['nombre']}: {e}")
+            errores[cat["id"]] = f"{type(e).__name__}: {e}"[:200]
         resumen[cat["id"]] = n
-    print(f"→ {tienda['nombre']}: " + ", ".join(f"{k} {v}" for k, v in resumen.items()))
-    return tienda["id"], salida, resumen
+    detalle = ", ".join(f"{k} {v}" + (f" ✗ {errores[k]}" if k in errores else "") for k, v in resumen.items())
+    print(f"{'✓' if any(resumen.values()) else '✗'} {tienda['nombre']}: {detalle}")
+    return tienda["id"], salida, resumen, errores
 
 
 def scrapear(tiendas, cats, solo_cat=None, solo_tienda=None):
@@ -71,15 +73,22 @@ def scrapear(tiendas, cats, solo_cat=None, solo_tienda=None):
             if tid in tiendas and (not solo_tienda or tid == solo_tienda):
                 trabajos[tid].append(c)
 
-    vistos, resumen = set(), defaultdict(dict)
+    vistos, resumen, estado = set(), defaultdict(dict), []
     with ThreadPoolExecutor(max_workers=8) as pool:
-        for tid, productos, res in pool.map(lambda kv: _scrapear_tienda(tiendas[kv[0]], kv[1]), trabajos.items()):
+        for tid, productos, res, errs in pool.map(lambda kv: _scrapear_tienda(tiendas[kv[0]], kv[1]), trabajos.items()):
+            estado.append({"tienda": tiendas[tid]["nombre"], "plataforma": tiendas[tid]["plataforma"],
+                           "productos": sum(res.values()), "errores": errs})
             for p in productos:
                 db.guardar(con, p, fecha)
                 vistos.add(p["id"])
             for cid, n in res.items():
                 resumen[cid][tid] = n
             con.commit()
+    # Diagnóstico por tienda: queda en el log y en web/data/estado.json
+    destino = RAIZ / "web" / "data"
+    destino.mkdir(parents=True, exist_ok=True)
+    (destino / "estado.json").write_text(json.dumps({"generado": fecha, "tiendas": sorted(estado, key=lambda x: -x["productos"])},
+                                                   ensure_ascii=False, indent=1), encoding="utf-8")
     return con, vistos, resumen, fecha
 
 

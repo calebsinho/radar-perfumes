@@ -7,6 +7,7 @@ HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
                   "(KHTML, like Gecko) Chrome/124.0 Safari/537.36",
     "Accept-Language": "es-AR,es;q=0.9",
+    "Accept": "application/json, text/html;q=0.9, */*;q=0.8",
 }
 
 _local = threading.local()  # una sesión por hilo (cada tienda corre en su propio hilo)
