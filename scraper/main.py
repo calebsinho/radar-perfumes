@@ -14,12 +14,14 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import db, iconos, telegram
-from .adapters import magento, megatone, mercadolibre, sfcc, sfcc_pwa, shopify, tiendanube, vtex
+from .adapters import (compragamer, digitalsport, fullh4rd, gezatek, magento, maximus, megatone, mercadolibre, sfcc, sfcc_pwa,
+                       shopify, tiendanube, vaypol, vtex)
 from .normalizar import clave, mililitros, pasa_filtro, subcategoria
 
 RAIZ = Path(__file__).resolve().parent.parent
 ADAPTADORES = {"vtex": vtex, "sfcc": sfcc, "sfcc_pwa": sfcc_pwa, "magento": magento, "megatone": megatone, "shopify": shopify,
-               "tiendanube": tiendanube, "mercadolibre": mercadolibre}
+               "tiendanube": tiendanube, "mercadolibre": mercadolibre, "compragamer": compragamer, "fullh4rd": fullh4rd,
+               "maximus": maximus, "gezatek": gezatek, "digitalsport": digitalsport, "vaypol": vaypol}
 
 DESCUENTO_SOSPECHOSO = 0.70   # más de 70% OFF: posible error de precio o réplica
 MIN_PUNTOS_HISTORIAL = 3      # cuántos registros hacen falta para opinar sobre el "precio habitual"

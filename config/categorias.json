@@ -1,89 +1,820 @@
 {
-  "_ayuda": "Cada categoría: qué buscar (terminos), qué aceptar/descartar (filtro), en qué tiendas, y cómo separar en subcategorías (la primera que coincide gana). agrupar_variantes:true junta los talles/colores de un mismo producto en una sola tarjeta.",
-  "categorias": [
+ "_ayuda": "Cada categoría: qué buscar (terminos), qué aceptar/descartar (filtro), en qué tiendas, y cómo separar en subcategorías (la primera que coincide gana). agrupar_variantes:true junta los talles/colores de un mismo producto en una sola tarjeta.",
+ "categorias": [
+  {
+   "id": "perfumes",
+   "nombre": "Perfumes",
+   "emoji": "🌸",
+   "tiendas": [
+    "farmacity",
+    "simplicity",
+    "juleriaque",
+    "rouge",
+    "beauty24",
+    "pigmento",
+    "provinciacompras"
+   ],
+   "terminos": [
+    "perfume",
+    "eau de parfum",
+    "eau de toilette",
+    "fragancia"
+   ],
+   "comparar_por_ml": true,
+   "filtro": {
+    "incluir": [
+     "fragan",
+     "perfum",
+     "eau de",
+     "edp",
+     "edt",
+     "parfum",
+     "colonia",
+     "body splash"
+    ],
+    "excluir": [
+     "capilar",
+     "cabello",
+     "pelo",
+     "desodorante",
+     "antitranspirante",
+     "ambiente",
+     "auto",
+     "vela",
+     "difusor",
+     "textil",
+     "sin perfume",
+     "con perfume",
+     "toalla",
+     "protector",
+     "panal",
+     "cristales",
+     "suavizante",
+     "jabon",
+     "detergente"
+    ],
+    "categoria_tienda": [
+     "fragan",
+     "perfum",
+     "eau de",
+     "colonia"
+    ]
+   },
+   "subcategorias": [
     {
-      "id": "perfumes", "nombre": "Perfumes", "emoji": "🌸",
-      "tiendas": ["farmacity", "simplicity", "juleriaque", "rouge", "beauty24", "pigmento", "provinciacompras"],
-      "terminos": ["perfume", "eau de parfum", "eau de toilette", "fragancia"],
-      "comparar_por_ml": true,
-      "filtro": {
-        "incluir": ["fragan", "perfum", "eau de", "edp", "edt", "parfum", "colonia", "body splash"],
-        "excluir": ["capilar", "cabello", "pelo", "desodorante", "antitranspirante", "ambiente", "auto", "vela", "difusor", "textil",
-                    "sin perfume", "con perfume", "toalla", "protector", "panal", "cristales", "suavizante", "jabon", "detergente"],
-        "categoria_tienda": ["fragan", "perfum", "eau de", "colonia"]
-      },
-      "subcategorias": [
-        {"id": "mujer",  "nombre": "Mujer",  "palabras": ["mujer", "femme", "woman", "women", "for her", "pour elle", "dama", "femenin"]},
-        {"id": "hombre", "nombre": "Hombre", "palabras": ["hombre", "homme", "for men", "for him", " men ", "caballero", "masculin"]},
-        {"id": "unisex", "nombre": "Unisex / sin especificar", "palabras": []}
-      ]
+     "id": "mujer",
+     "nombre": "Mujer",
+     "palabras": [
+      "mujer",
+      "femme",
+      "woman",
+      "women",
+      "for her",
+      "pour elle",
+      "dama",
+      "femenin"
+     ]
     },
     {
-      "id": "maquillaje", "nombre": "Maquillaje y skincare", "emoji": "💄",
-      "tiendas": ["farmacity", "simplicity", "juleriaque", "rouge", "beauty24", "pigmento", "provinciacompras"],
-      "terminos": ["maquillaje", "labial", "base de maquillaje", "mascara de pestañas", "delineador", "rubor", "corrector",
-                   "serum", "crema facial", "protector solar", "limpiador facial", "esmalte"],
-      "filtro": {
-        "incluir": ["maquillaje", "labial", "base", "pestan", "delineador", "rubor", "corrector", "serum", "crema", "protector solar",
-                    "facial", "rostro", "ojos", "labios", "esmalte", "skin", "dermo", "sombra", "iluminador", "polvo", "gloss"],
-        "excluir": ["perfume", "fragancia", "eau de", "capilar", "shampoo", "acondicionador", "tintura", "desodorante", "panal", "corporal",
-                    "toalla", "protector diario", "jabon", "bebe", "intimo", "preservativo"]
-      },
-      "subcategorias": [
-        {"id": "solar",    "nombre": "Protector solar", "palabras": ["protector solar", "fps", "spf", "solar"]},
-        {"id": "labios",   "nombre": "Labios",          "palabras": ["labial", "gloss", "labios", "lip"]},
-        {"id": "ojos",     "nombre": "Ojos",            "palabras": ["pestan", "mascara de", "delineador", "sombra", "cejas", "ojos", "eyeliner"]},
-        {"id": "unas",     "nombre": "Uñas",            "palabras": ["esmalte", "unas", "nail"]},
-        {"id": "rostro",   "nombre": "Rostro",          "palabras": ["base", "corrector", "polvo", "rubor", "iluminador", "bronzer", "primer", "contour"]},
-        {"id": "skincare", "nombre": "Skincare",        "palabras": []}
-      ]
+     "id": "hombre",
+     "nombre": "Hombre",
+     "palabras": [
+      "hombre",
+      "homme",
+      "for men",
+      "for him",
+      " men ",
+      "caballero",
+      "masculin"
+     ]
     },
     {
-      "id": "tecnologia", "nombre": "Tecnología", "emoji": "📱",
-      "tiendas": ["naldo", "oncity", "carrefour", "motorola", "provinciacompras", "megatone", "cetrogar"],
-      "terminos": ["celular", "smartphone", "notebook", "tablet", "smart tv", "monitor", "auriculares", "parlante",
-                   "consola", "playstation", "smartwatch", "impresora", "pc gamer", "teclado", "mouse", "joystick"],
-      "filtro": {
-        "incluir": ["celular", "smartphone", "notebook", "laptop", "tablet", "smart tv", "televisor", "monitor", "auricular",
-                    "parlante", "consola", "playstation", "xbox", "nintendo", "smartwatch", "reloj inteligente", "camara",
-                    "impresora", "computadora", "pc gamer", "teclado", "mouse", "joystick", "tecnolog", "informatica", "electronica", "gamer"],
-        "excluir": ["funda", "vidrio templado", "protector de pantalla", "film", "soporte", "repuesto", "juguete", "cartucho", "toner",
-                    "moto care", "proteccion dano", "garantia extendida", "seguro", "cinta caminadora"]
-      }
-    },
-    {
-      "id": "electro", "nombre": "Electrodomésticos", "emoji": "🏠",
-      "tiendas": ["naldo", "oncity", "carrefour", "provinciacompras", "megatone", "cetrogar"],
-      "terminos": ["heladera", "lavarropas", "aire acondicionado", "microondas", "cafetera", "freidora de aire", "aspiradora",
-                   "ventilador", "cocina", "horno electrico", "pava electrica", "secarropas", "lavavajillas", "termotanque"],
-      "filtro": {
-        "incluir": ["heladera", "freezer", "lavarropas", "aire acondicionado", "split", "microondas", "cafetera", "freidora",
-                    "aspiradora", "ventilador", "cocina", "horno", "pava", "secarropas", "lavavajillas", "termotanque", "electrodom",
-                    "anafe", "licuadora", "batidora", "tostadora", "estufa", "calefactor"],
-        "excluir": ["repuesto", "filtro", "juguete", "utensilio", "olla", "sarten", "cuchillo", "repasador"]
-      }
-    },
-    {
-      "id": "ropa", "nombre": "Ropa y zapatillas", "emoji": "👟",
-      "tiendas": ["grid", "sporting", "dexter", "moov", "stockcenter", "solodeportes", "opensports", "topper", "puma", "provinciacompras", "nike", "rapsodia"],
-      "terminos": ["zapatillas", "remera", "buzo", "campera", "pantalon", "jogging", "short", "calza", "medias", "gorra", "mochila", "camiseta"],
-      "agrupar_variantes": true,
-      "filtro": {
-        "incluir": ["zapatilla", "botin", "ojota", "sandalia", "remera", "camiseta", "musculosa", "chomba", "buzo", "campera", "hoodie",
-                    "canguro", "sweater", "chaleco", "pantalon", "jogging", "jogger", "calza", "jean", "babucha", "short", "bermuda",
-                    "media", "gorra", "gorro", "mochila", "bolso", "rinonera", "indumentaria", "calzado", "top", "polo", "camisa"],
-        "excluir": ["pelota", "raqueta", "paleta", "pesa", "bicicleta", "mancuerna", "colchoneta"]
-      },
-      "subcategorias": [
-        {"id": "zapatillas", "nombre": "Zapatillas",        "palabras": ["zapatilla", "botin", "sneaker", "ojota", "sandalia", "calzado"]},
-        {"id": "buzos",      "nombre": "Buzos y camperas",  "palabras": ["buzo", "campera", "hoodie", "canguro", "rompeviento", "chaleco", "sweater", "parka"]},
-        {"id": "remeras",    "nombre": "Remeras",           "palabras": ["remera", "camiseta", "musculosa", "chomba", "polo", "top", "camisa"]},
-        {"id": "pantalones", "nombre": "Pantalones",        "palabras": ["pantalon", "jogging", "jogger", "calza", "jean", "babucha"]},
-        {"id": "shorts",     "nombre": "Shorts",            "palabras": ["short", "bermuda", "malla"]},
-        {"id": "medias",     "nombre": "Medias",            "palabras": ["media"]},
-        {"id": "accesorios", "nombre": "Accesorios",        "palabras": ["gorra", "gorro", "mochila", "bolso", "rinonera", "guante", "bufanda", "cinturon", "botella"]},
-        {"id": "otros",      "nombre": "Otros",             "palabras": []}
-      ]
+     "id": "unisex",
+     "nombre": "Unisex / sin especificar",
+     "palabras": []
     }
-  ]
+   ]
+  },
+  {
+   "id": "maquillaje",
+   "nombre": "Maquillaje y skincare",
+   "emoji": "💄",
+   "tiendas": [
+    "farmacity",
+    "simplicity",
+    "juleriaque",
+    "rouge",
+    "beauty24",
+    "pigmento",
+    "provinciacompras"
+   ],
+   "terminos": [
+    "maquillaje",
+    "labial",
+    "base de maquillaje",
+    "mascara de pestañas",
+    "delineador",
+    "rubor",
+    "corrector",
+    "serum",
+    "crema facial",
+    "protector solar",
+    "limpiador facial",
+    "esmalte"
+   ],
+   "filtro": {
+    "incluir": [
+     "maquillaje",
+     "labial",
+     "base",
+     "pestan",
+     "delineador",
+     "rubor",
+     "corrector",
+     "serum",
+     "crema",
+     "protector solar",
+     "facial",
+     "rostro",
+     "ojos",
+     "labios",
+     "esmalte",
+     "skin",
+     "dermo",
+     "sombra",
+     "iluminador",
+     "polvo",
+     "gloss"
+    ],
+    "excluir": [
+     "perfume",
+     "fragancia",
+     "eau de",
+     "capilar",
+     "shampoo",
+     "acondicionador",
+     "tintura",
+     "desodorante",
+     "panal",
+     "corporal",
+     "toalla",
+     "protector diario",
+     "jabon",
+     "bebe",
+     "intimo",
+     "preservativo"
+    ]
+   },
+   "subcategorias": [
+    {
+     "id": "solar",
+     "nombre": "Protector solar",
+     "palabras": [
+      "protector solar",
+      "fps",
+      "spf",
+      "solar"
+     ]
+    },
+    {
+     "id": "labios",
+     "nombre": "Labios",
+     "palabras": [
+      "labial",
+      "gloss",
+      "labios",
+      "lip"
+     ]
+    },
+    {
+     "id": "ojos",
+     "nombre": "Ojos",
+     "palabras": [
+      "pestan",
+      "mascara de",
+      "delineador",
+      "sombra",
+      "cejas",
+      "ojos",
+      "eyeliner"
+     ]
+    },
+    {
+     "id": "unas",
+     "nombre": "Uñas",
+     "palabras": [
+      "esmalte",
+      "unas",
+      "nail"
+     ]
+    },
+    {
+     "id": "rostro",
+     "nombre": "Rostro",
+     "palabras": [
+      "base",
+      "corrector",
+      "polvo",
+      "rubor",
+      "iluminador",
+      "bronzer",
+      "primer",
+      "contour"
+     ]
+    },
+    {
+     "id": "skincare",
+     "nombre": "Skincare",
+     "palabras": []
+    }
+   ]
+  },
+  {
+   "id": "tecnologia",
+   "nombre": "Tecnología",
+   "emoji": "📱",
+   "tiendas": [
+    "naldo",
+    "oncity",
+    "carrefour",
+    "motorola",
+    "provinciacompras",
+    "megatone",
+    "cetrogar",
+    "compragamer",
+    "fullh4rd",
+    "maximus",
+    "gezatek",
+    "fravega",
+    "casadelaudio",
+    "rodo"
+   ],
+   "terminos": [
+    "celular",
+    "smartphone",
+    "notebook",
+    "tablet",
+    "smart tv",
+    "monitor",
+    "auriculares",
+    "parlante",
+    "consola",
+    "playstation",
+    "smartwatch",
+    "impresora",
+    "pc gamer",
+    "teclado",
+    "mouse",
+    "joystick",
+    "placa de video",
+    "procesador",
+    "memoria ram",
+    "disco ssd",
+    "gabinete",
+    "fuente",
+    "silla gamer",
+    "microfono"
+   ],
+   "filtro": {
+    "incluir": [
+     "celular",
+     "smartphone",
+     "notebook",
+     "laptop",
+     "tablet",
+     "smart tv",
+     "televisor",
+     "monitor",
+     "auricular",
+     "parlante",
+     "consola",
+     "playstation",
+     "xbox",
+     "nintendo",
+     "smartwatch",
+     "reloj inteligente",
+     "camara",
+     "impresora",
+     "computadora",
+     "pc gamer",
+     "teclado",
+     "mouse",
+     "joystick",
+     "tecnolog",
+     "informatica",
+     "electronica",
+     "gamer",
+     "placa de video",
+     "procesador",
+     "micro intel",
+     "micro amd",
+     "mother",
+     "memoria",
+     "ssd",
+     "disco",
+     "gabinete",
+     "fuente",
+     "cooler",
+     "water",
+     "silla gamer",
+     "webcam",
+     "microfono",
+     "router",
+     "pc",
+     "volante",
+     "tv"
+    ],
+    "excluir": [
+     "funda",
+     "vidrio templado",
+     "protector de pantalla",
+     "film",
+     "soporte",
+     "repuesto",
+     "juguete",
+     "cartucho",
+     "toner",
+     "moto care",
+     "proteccion dano",
+     "garantia extendida",
+     "seguro",
+     "cinta caminadora",
+     "cable",
+     "adaptador",
+     "pasta termica",
+     "resma",
+     "pila",
+     "insumo",
+     "tornillo",
+     "limpieza",
+     "sticker"
+    ]
+   },
+   "subcategorias": [
+    {
+     "id": "celulares",
+     "nombre": "Celulares",
+     "palabras": [
+      "celular",
+      "smartphone",
+      "iphone",
+      "galaxy a",
+      "galaxy s",
+      "moto g",
+      "moto e",
+      "redmi",
+      "poco x"
+     ]
+    },
+    {
+     "id": "tablets",
+     "nombre": "Tablets",
+     "palabras": [
+      "tablet",
+      "ipad"
+     ]
+    },
+    {
+     "id": "notebooks",
+     "nombre": "Notebooks",
+     "palabras": [
+      "notebook",
+      "laptop",
+      "macbook",
+      "ultrabook",
+      "chromebook"
+     ]
+    },
+    {
+     "id": "monitores",
+     "nombre": "Monitores",
+     "palabras": [
+      "monitor"
+     ]
+    },
+    {
+     "id": "tv",
+     "nombre": "Smart TV",
+     "palabras": [
+      "smart tv",
+      "televisor",
+      "tv led",
+      "tv"
+     ]
+    },
+    {
+     "id": "pc",
+     "nombre": "PC armadas",
+     "palabras": [
+      "pc gamer",
+      "pc de escritorio",
+      "pc armada",
+      "computadora",
+      "equipo armado",
+      "all in one",
+      "todo en uno",
+      "mini pc"
+     ]
+    },
+    {
+     "id": "componentes",
+     "nombre": "Componentes PC",
+     "palabras": [
+      "placa de video",
+      "procesador",
+      "micro intel",
+      "micro amd",
+      "microprocesador",
+      "mother",
+      "memoria ram",
+      "memoria ddr",
+      "ssd",
+      "disco",
+      "gabinete",
+      "fuente",
+      "cooler",
+      "water cooler",
+      "watercooler"
+     ]
+    },
+    {
+     "id": "audio",
+     "nombre": "Auriculares y audio",
+     "palabras": [
+      "auricular",
+      "parlante",
+      "barra de sonido",
+      "microfono",
+      "headset",
+      "earbuds"
+     ]
+    },
+    {
+     "id": "perifericos",
+     "nombre": "Teclados, mouse y más",
+     "palabras": [
+      "teclado",
+      "mouse",
+      "webcam",
+      "impresora",
+      "multifuncion",
+      "router",
+      "mouse pad"
+     ]
+    },
+    {
+     "id": "smartwatch",
+     "nombre": "Smartwatch",
+     "palabras": [
+      "smartwatch",
+      "reloj inteligente",
+      "smart band"
+     ]
+    },
+    {
+     "id": "gaming",
+     "nombre": "Consolas y gaming",
+     "palabras": [
+      "consola",
+      "playstation",
+      "ps5",
+      "ps4",
+      "xbox",
+      "nintendo",
+      "joystick",
+      "silla gamer",
+      "volante",
+      "gamer"
+     ]
+    },
+    {
+     "id": "otros",
+     "nombre": "Otros",
+     "palabras": []
+    }
+   ]
+  },
+  {
+   "id": "electro",
+   "nombre": "Electrodomésticos",
+   "emoji": "🏠",
+   "tiendas": [
+    "naldo",
+    "oncity",
+    "carrefour",
+    "provinciacompras",
+    "megatone",
+    "cetrogar",
+    "fravega",
+    "casadelaudio",
+    "rodo"
+   ],
+   "terminos": [
+    "heladera",
+    "lavarropas",
+    "aire acondicionado",
+    "microondas",
+    "cafetera",
+    "freidora de aire",
+    "aspiradora",
+    "ventilador",
+    "cocina",
+    "horno electrico",
+    "pava electrica",
+    "secarropas",
+    "lavavajillas",
+    "termotanque"
+   ],
+   "filtro": {
+    "incluir": [
+     "heladera",
+     "freezer",
+     "lavarropas",
+     "aire acondicionado",
+     "split",
+     "microondas",
+     "cafetera",
+     "freidora",
+     "aspiradora",
+     "ventilador",
+     "cocina",
+     "horno",
+     "pava",
+     "secarropas",
+     "lavavajillas",
+     "termotanque",
+     "electrodom",
+     "anafe",
+     "licuadora",
+     "batidora",
+     "tostadora",
+     "estufa",
+     "calefactor"
+    ],
+    "excluir": [
+     "repuesto",
+     "filtro",
+     "juguete",
+     "utensilio",
+     "olla",
+     "sarten",
+     "cuchillo",
+     "repasador"
+    ]
+   },
+   "subcategorias": [
+    {
+     "id": "heladeras",
+     "nombre": "Heladeras y freezers",
+     "palabras": [
+      "heladera",
+      "freezer",
+      "exhibidora"
+     ]
+    },
+    {
+     "id": "lavado",
+     "nombre": "Lavarropas y secarropas",
+     "palabras": [
+      "lavarropa",
+      "secarropa",
+      "lavavajilla",
+      "lava vajilla"
+     ]
+    },
+    {
+     "id": "clima",
+     "nombre": "Aires y climatización",
+     "palabras": [
+      "aire acondicionado",
+      "split",
+      "ventilador",
+      "estufa",
+      "calefactor",
+      "caloventor",
+      "climatizador",
+      "radiador"
+     ]
+    },
+    {
+     "id": "agua",
+     "nombre": "Termotanques y calefones",
+     "palabras": [
+      "termotanque",
+      "calefon"
+     ]
+    },
+    {
+     "id": "pequenos",
+     "nombre": "Pequeños electro",
+     "palabras": [
+      "cafetera",
+      "freidora",
+      "pava",
+      "licuadora",
+      "batidora",
+      "tostadora",
+      "aspiradora",
+      "plancha",
+      "minipimer",
+      "mixer",
+      "procesadora",
+      "robot de cocina",
+      "sandwichera",
+      "exprimidor",
+      "secador",
+      "planchita"
+     ]
+    },
+    {
+     "id": "cocina",
+     "nombre": "Cocinas, hornos y microondas",
+     "palabras": [
+      "cocina",
+      "horno",
+      "anafe",
+      "microondas",
+      "campana"
+     ]
+    },
+    {
+     "id": "otros",
+     "nombre": "Otros",
+     "palabras": []
+    }
+   ]
+  },
+  {
+   "id": "ropa",
+   "nombre": "Ropa y zapatillas",
+   "emoji": "👟",
+   "tiendas": [
+    "grid",
+    "sporting",
+    "dexter",
+    "moov",
+    "stockcenter",
+    "solodeportes",
+    "opensports",
+    "topper",
+    "puma",
+    "provinciacompras",
+    "nike",
+    "rapsodia",
+    "dash",
+    "digitalsport",
+    "vaypol"
+   ],
+   "terminos": [
+    "zapatillas",
+    "remera",
+    "buzo",
+    "campera",
+    "pantalon",
+    "jogging",
+    "short",
+    "calza",
+    "medias",
+    "gorra",
+    "mochila",
+    "camiseta"
+   ],
+   "agrupar_variantes": true,
+   "filtro": {
+    "incluir": [
+     "zapatilla",
+     "botin",
+     "ojota",
+     "sandalia",
+     "remera",
+     "camiseta",
+     "musculosa",
+     "chomba",
+     "buzo",
+     "campera",
+     "hoodie",
+     "canguro",
+     "sweater",
+     "chaleco",
+     "pantalon",
+     "jogging",
+     "jogger",
+     "calza",
+     "jean",
+     "babucha",
+     "short",
+     "bermuda",
+     "media",
+     "gorra",
+     "gorro",
+     "mochila",
+     "bolso",
+     "rinonera",
+     "indumentaria",
+     "calzado",
+     "top",
+     "polo",
+     "camisa"
+    ],
+    "excluir": [
+     "pelota",
+     "raqueta",
+     "paleta",
+     "pesa",
+     "bicicleta",
+     "mancuerna",
+     "colchoneta"
+    ]
+   },
+   "subcategorias": [
+    {
+     "id": "zapatillas",
+     "nombre": "Zapatillas",
+     "palabras": [
+      "zapatilla",
+      "botin",
+      "sneaker",
+      "ojota",
+      "sandalia",
+      "calzado"
+     ]
+    },
+    {
+     "id": "buzos",
+     "nombre": "Buzos y camperas",
+     "palabras": [
+      "buzo",
+      "campera",
+      "hoodie",
+      "canguro",
+      "rompeviento",
+      "chaleco",
+      "sweater",
+      "parka"
+     ]
+    },
+    {
+     "id": "remeras",
+     "nombre": "Remeras",
+     "palabras": [
+      "remera",
+      "camiseta",
+      "musculosa",
+      "chomba",
+      "polo",
+      "top",
+      "camisa"
+     ]
+    },
+    {
+     "id": "pantalones",
+     "nombre": "Pantalones",
+     "palabras": [
+      "pantalon",
+      "jogging",
+      "jogger",
+      "calza",
+      "jean",
+      "babucha"
+     ]
+    },
+    {
+     "id": "shorts",
+     "nombre": "Shorts",
+     "palabras": [
+      "short",
+      "bermuda",
+      "malla"
+     ]
+    },
+    {
+     "id": "medias",
+     "nombre": "Medias",
+     "palabras": [
+      "media"
+     ]
+    },
+    {
+     "id": "accesorios",
+     "nombre": "Accesorios",
+     "palabras": [
+      "gorra",
+      "gorro",
+      "mochila",
+      "bolso",
+      "rinonera",
+      "guante",
+      "bufanda",
+      "cinturon",
+      "botella"
+     ]
+    },
+    {
+     "id": "otros",
+     "nombre": "Otros",
+     "palabras": []
+    }
+   ]
+  }
+ ]
 }
