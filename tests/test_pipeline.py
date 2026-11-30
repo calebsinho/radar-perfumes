@@ -105,12 +105,19 @@ def test_pipeline():
     assert sb["otras_tiendas"][0]["precio"] == 140000
     assert inv["descuento"] == 0.7 and inv["descuento_real"] == 0.0, inv
     assert {"precio_lista_inflado", "descuento_muy_alto"} <= set(inv["alertas"])
+    # stock e historial con fechas: solo los cambios de precio (3 días a 200k y después baja a 140k)
+    assert s["stock"] == 5, s["stock"]
+    assert [h[1] for h in s["historial"]] == [200000, 140000], s["historial"]
+    assert s["historial"][0][0] == s["desde"] and s["historial"][1][0][:10] > s["desde"][:10]
+    assert s["minimo_60d"] == 140000 and s["minimo_60d_fecha"] == s["historial"][-1][0]
+    assert [h[1] for h in sb["historial"]] == [190000, 190000], sb["historial"]  # sin cambios: primero y último
 
     ropa = json.loads((web / "ropa.json").read_text())
     assert len(ropa["productos"]) == 1, "los talles deben agruparse en una sola tarjeta"
     zap = ropa["productos"][0]
     assert zap["precio"] == 70000 and zap["variantes"] == ["40", "41"] and zap["subcategoria"] == "zapatillas", zap
     assert zap["descuento_real"] == 0.3
+    assert zap["stock"] == 10, "en ropa el stock es la suma de todos los talles"
     assert ropa["resumen"]["subcategorias"][0] == {"id": "zapatillas", "nombre": "Zapatillas", "productos": 1}
 
     top = json.loads((web / "ofertas.json").read_text())["productos"]

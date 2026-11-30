@@ -48,8 +48,29 @@
   .btn{display:block;text-align:center;background:var(--txt);color:#fff;text-decoration:none;padding:9px;border-radius:10px;font-weight:600;font-size:14px;margin-top:6px}
   svg.spark{width:100%;height:28px}
   .vacio{padding:60px 20px;text-align:center;color:var(--sub);grid-column:1/-1}
+  .mas[hidden]{display:none}
   .mas{display:block;margin:24px auto 0;padding:10px 22px;border-radius:10px;border:1px solid var(--line);background:#fff;font:inherit;cursor:pointer}
   footer{max-width:1240px;margin:auto;padding:0 20px 40px;color:var(--sub);font-size:12.5px}
+  .stock{font-size:12.5px;color:var(--sub)}
+  .stock.poco{color:var(--warn);font-weight:600} .stock.ok{color:var(--ok)} .stock.no{color:#b91c1c}
+  .hist-btn{background:none;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font:inherit;font-size:13px;cursor:pointer;color:var(--txt)}
+  .hist-btn:hover{background:var(--chip)}
+  .fila-acc{display:flex;gap:8px;align-items:center}
+  .fila-acc .btn{flex:1;margin-top:0}
+  dialog{border:none;border-radius:18px;padding:0;width:min(640px,94vw);max-height:90vh;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+  dialog::backdrop{background:rgba(0,0,0,.45)}
+  .modal{padding:20px 22px 22px;overflow:auto;max-height:90vh}
+  .modal h2{margin:0 30px 4px 0;font-size:18px;line-height:1.3}
+  .modal .x{position:absolute;top:12px;right:14px;border:none;background:none;font-size:24px;cursor:pointer;color:var(--sub)}
+  .modal .datos{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+  .modal .dato{background:var(--chip);border-radius:10px;padding:9px 11px}
+  .modal .dato b{display:block;font-size:16px}
+  .modal .dato span{font-size:12px;color:var(--sub)}
+  .modal svg.graf{width:100%;height:auto;display:block;margin:6px 0 4px}
+  .modal table{width:100%;border-collapse:collapse;font-size:14px;margin-top:12px}
+  .modal th,.modal td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+  .modal th{font-size:12px;color:var(--sub);font-weight:600}
+  .baja{color:var(--ok);font-weight:600} .sube{color:#b91c1c;font-weight:600}
 </style>
 </head>
 <body>
@@ -82,6 +103,7 @@
   <div class="grid" id="grid"></div>
   <button class="mas" id="mas" hidden>Ver más</button>
 </main>
+<dialog id="hist"><div class="modal" id="histBody"></div></dialog>
 <footer>
   Precios tomados automáticamente de las tiendas; pueden cambiar. "Promo real" = el precio está por debajo de lo que la tienda cobró
   en los últimos 30 días, no solo del precio tachado. Verificá siempre en la tienda antes de comprar.
@@ -101,6 +123,96 @@ const POR_PAGINA = 48;
 const emojiDe = id => (CATS.find(c=>c.id===id)||{}).emoji || "";
 
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+
+const fechaCorta = s => new Date(s).toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit"});
+const fechaLarga = s => new Date(s).toLocaleString("es-AR",{day:"2-digit",month:"2-digit",year:"2-digit",hour:"2-digit",minute:"2-digit"});
+
+function stockHTML(p){
+  const s = p.stock;
+  if(s === null || s === undefined) return `<div class="stock">Sin datos de stock</div>`;
+  if(s <= 0) return `<div class="stock no">Sin stock</div>`;
+  if(s <= 5) return `<div class="stock poco">¡Últimas ${s} unidades!</div>`;
+  if(s <= 20) return `<div class="stock">Quedan ${s} unidades</div>`;
+  if(s >= 9999) return `<div class="stock ok">Mucho stock</div>`;
+  return `<div class="stock ok">${s.toLocaleString("es-AR")} en stock</div>`;
+}
+
+const COLORES = ["#1b1b1b","#c2410c","#2563eb","#15803d","#9333ea","#b45309","#0891b2","#be185d"];
+
+function grafico(series){
+  // series: [{nombre, h:[[fecha, precio, lista],...]}] -> líneas escalonadas, una por tienda
+  const W=600, H=210, L=70, R=12, T=12, B=28;
+  const todos = series.flatMap(s=>s.h);
+  const xs = todos.map(p=>new Date(p[0]).getTime()), ys = todos.map(p=>p[1]);
+  const x0 = Math.min(...xs), x1 = Math.max(Date.now(), ...xs);
+  let y0 = Math.min(...ys), y1 = Math.max(...ys); if(y0===y1){y0*=0.95; y1*=1.05;}
+  const X = t => L + (t-x0)/((x1-x0)||1)*(W-L-R), Y = v => T + (1-(v-y0)/(y1-y0))*(H-T-B);
+  const ticksY = [y1,(y0+y1)/2,y0].map(v=>`<line x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#e4e2dc"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="#6b6b6b">${pesos(v)}</text>`).join("");
+  const ticksX = [x0,(x0+x1)/2,x1].map((t,i)=>`<text x="${X(t)}" y="${H-8}" text-anchor="${["start","middle","end"][i]}" font-size="11" fill="#6b6b6b">${fechaCorta(t)}</text>`).join("");
+  const lineas = series.map((s,k)=>{
+    const c = COLORES[k%COLORES.length], h = s.h;
+    const tx = h.map(p=>new Date(p[0]).getTime());
+    let d = `M${X(tx[0])},${Y(h[0][1])}`;
+    for(let i=1;i<h.length;i++) d += ` H${X(tx[i])} V${Y(h[i][1])}`;
+    d += ` H${X(x1)}`;
+    const pts = h.map((p,i)=>`<circle cx="${X(tx[i])}" cy="${Y(p[1])}" r="3.2" fill="${c}"><title>${esc(s.nombre)} · ${fechaLarga(p[0])}: ${pesos(p[1])}</title></circle>`).join("");
+    return `<path d="${d}" fill="none" stroke="${c}" stroke-width="${k?1.8:2.4}" opacity="${k?0.85:1}"/>${pts}`;
+  }).join("");
+  const leyenda = series.length>1 ? `<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;margin-top:2px">${series.map((s,k)=>`<span><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${COLORES[k%COLORES.length]};margin-right:5px"></span>${esc(s.nombre)}</span>`).join("")}</div>` : "";
+  return `<svg class="graf" viewBox="0 0 ${W} ${H}">${ticksY}${ticksX}${lineas}</svg>${leyenda}`;
+}
+
+async function grupoDe(p){
+  // Mismo producto en otras tiendas (misma marca, nombre, concentración y tamaño)
+  if(!(p.otras_tiendas||[]).length) return [p];
+  let datos = CACHE[p.categoria];
+  if(!datos){
+    try{ datos = await fetch(`data/${p.categoria}.json`,{cache:"no-store"}).then(r=>r.json());
+         datos.productos.forEach(x=>x._txt = sinTildes(x.nombre+" "+x.marca)); CACHE[p.categoria] = datos; }
+    catch(e){ return [p]; }
+  }
+  const g = datos.productos.filter(x=>x.clave===p.clave && x.id!==p.id);
+  return [p, ...g].sort((a,b)=>a.id===p.id?-1:b.id===p.id?1:a.precio-b.precio);
+}
+
+async function abrirHistorial(id){
+  const p = DATA.find(x=>x.id===id); if(!p) return;
+  const h = p.historial||[];
+  const grupo = await grupoDe(p);
+  const series = grupo.filter(x=>(x.historial||[]).length).map(x=>({nombre:x.tienda_nombre, h:x.historial}));
+  const comparativa = grupo.length>1 ? `
+    <h3 style="font-size:15px;margin:18px 0 6px">Precio en cada tienda</h3>
+    <table><thead><tr><th>Tienda</th><th>Hoy</th><th>Mínimo 60 días</th><th>Stock</th></tr></thead><tbody>
+    ${[...grupo].sort((a,b)=>a.precio-b.precio).map((x,i)=>`<tr><td><a href="${esc(x.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(x.tienda_nombre)}</a>${i===0?' <span class="b ok">más barato</span>':""}</td>
+      <td><b>${pesos(x.precio)}</b></td><td>${pesos(x.minimo_60d ?? x.precio)}<div style="font-size:11.5px;color:#6b6b6b">${x.minimo_60d_fecha?fechaCorta(x.minimo_60d_fecha):""}</div></td>
+      <td style="font-size:12.5px">${stockHTML(x).replace(/<[^>]+>/g,"")}</td></tr>`).join("")}
+    </tbody></table>
+    <h3 style="font-size:15px;margin:18px 0 0">Cambios en ${esc(p.tienda_nombre)}</h3>` : "";
+  const cambios = h.map((c,i)=>({fecha:c[0], precio:c[1], lista:c[2], prev:i?h[i-1][1]:null}))
+                   .filter((c,i)=>i===0 || c.precio!==c.prev).reverse();
+  const filas = cambios.map(c=>{
+    const v = c.prev ? (c.precio/c.prev-1)*100 : null;
+    const varTxt = v===null ? "primer registro" : `<span class="${v<0?"baja":"sube"}">${v<0?"▼":"▲"} ${Math.abs(v).toFixed(0)}%</span>`;
+    return `<tr><td>${fechaLarga(c.fecha)}</td><td><b>${pesos(c.precio)}</b>${c.lista>c.precio?` <s style="color:#6b6b6b">${pesos(c.lista)}</s>`:""}</td><td>${varTxt}</td></tr>`;
+  }).join("");
+  const sinCambios = cambios.length <= 1;
+  $("#histBody").innerHTML = `
+    <button class="x" onclick="document.getElementById('hist').close()" aria-label="Cerrar">×</button>
+    <div class="marca">${esc(p.marca)} · ${esc(p.tienda_nombre)}</div>
+    <h2>${esc(p.nombre)}</h2>
+    <div class="datos">
+      <div class="dato"><span>Precio actual</span><b>${pesos(p.precio)}</b></div>
+      <div class="dato"><span>Mínimo (60 días)</span><b>${pesos(p.minimo_60d ?? p.precio)}</b><span>${p.minimo_60d_fecha?fechaLarga(p.minimo_60d_fecha):""}</span></div>
+      <div class="dato"><span>Lo seguimos desde</span><b>${p.desde?fechaCorta(p.desde):"—"}</b></div>
+      <div class="dato"><span>Stock</span><b style="font-size:14px">${stockHTML(p).replace(/<[^>]+>/g,"")}</b></div>
+    </div>
+    ${series.some(s=>s.h.length>1)||series.length>1?grafico(series):""}
+    ${sinCambios?`<p style="color:#6b6b6b;font-size:14px">El precio no cambió desde que lo empezamos a seguir${p.desde?` (${fechaLarga(p.desde)})`:""}.</p>`:""}
+    ${comparativa}
+    <table><thead><tr><th>Fecha</th><th>Precio</th><th>Cambio</th></tr></thead><tbody>${filas}</tbody></table>
+    <a class="btn" style="margin-top:16px" href="${esc(p.url)}" target="_blank" rel="noopener">Ver en ${esc(p.tienda_nombre)}</a>`;
+  $("#hist").showModal();
+}
 
 function spark(h){
   if(!h || h.length < 2) return "";
@@ -126,11 +238,15 @@ function tarjeta(p){
       <div class="nombre">${esc(p.nombre)}</div>
       <div class="precio">${pesos(p.precio)}${p.precio_lista>p.precio?`<span class="lista">${pesos(p.precio_lista)}</span>`:""}</div>
       <div class="tienda">en ${esc(p.tienda_nombre)}</div>
+      ${stockHTML(p)}
       ${talles.length>1?`<div class="talles">Talles: ${esc(talles.slice(0,10).join(" · "))}${talles.length>10?"…":""}</div>`:""}
       ${badges.length?`<div class="badges">${badges.join("")}</div>`:""}
       ${spark(p.historial)}
       ${otras?`<div class="otras">También: ${otras}</div>`:""}
-      <a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">Ver en ${esc(p.tienda_nombre)}</a>
+      <div class="fila-acc">
+        <button class="hist-btn" data-hist="${esc(p.id)}" title="Ver historial de precios">📈 Historial</button>
+        <a class="btn" href="${esc(p.url)}" target="_blank" rel="noopener">Ver en ${esc(p.tienda_nombre)}</a>
+      </div>
     </div></article>`;
 }
 
@@ -201,6 +317,9 @@ $("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab"); if(b) 
 $("#subs").addEventListener("click",e=>{const b=e.target.closest(".sub"); if(b){SUB=b.dataset.id; pintarSubs(CACHE[ACTUAL].resumen); filtrar();}});
 ["#q","#tienda","#marca","#desc","#orden","#real","#sosp"].forEach(s=>$(s).addEventListener("input",filtrar));
 $("#mas").addEventListener("click",pintar);
+$("#grid").addEventListener("click",e=>{const b=e.target.closest("[data-hist]"); if(b) abrirHistorial(b.dataset.hist)});
+$("#hist").addEventListener("click",e=>{ if(e.target.id==="hist") e.target.close(); });
+window.addEventListener("hashchange",()=>{ const h=location.hash.slice(1); if(h && h!==ACTUAL && (h==="top"||CATS.some(c=>c.id===h))) abrir(h); });
 
 fetch("data/indice.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
   CATS = j.categorias;
