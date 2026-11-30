@@ -10,16 +10,17 @@ from ..http import get
 PALABRAS_REPLICA = ["simil", "símil", "replica", "réplica", "inspirado", "alternativo", "contratipo", "1.1", "aaa"]
 
 
-def scrapear(tienda):
+def scrapear(tienda, cat):
     token = os.environ.get("ML_TOKEN")
     if not token:
         print("  [mercadolibre] falta ML_TOKEN, salteo")
         return
     headers = {"Authorization": f"Bearer {token}"}
     solo_oficiales = tienda.get("solo_tiendas_oficiales", True)
-    for offset in range(0, 1000, 50):
+    for termino in cat["terminos"][:6]:
+      for offset in range(0, 500, 50):
         r = get("https://api.mercadolibre.com/sites/MLA/search", headers=headers,
-                params={"q": tienda.get("busqueda", "perfume"), "offset": offset, "limit": 50})
+                params={"q": termino, "offset": offset, "limit": 50})
         if r is None or r.status_code != 200:
             print(f"  [mercadolibre] respuesta {getattr(r, 'status_code', 'sin conexión')}")
             break
@@ -35,7 +36,7 @@ def scrapear(tienda):
             marca = next((a.get("value_name", "") for a in it.get("attributes", []) if a.get("id") == "BRAND"), "")
             precio = float(it.get("price") or 0)
             yield {
-                "id": f"mercadolibre:{it['id']}",
+                "sku": it["id"],
                 "nombre": titulo,
                 "marca": marca or "",
                 "url": it.get("permalink", ""),
@@ -43,5 +44,5 @@ def scrapear(tienda):
                 "precio": precio,
                 "precio_lista": max(float(it.get("original_price") or 0), precio),
                 "disponible": True,
-                "categorias": "perfume",
+                "categorias": cat["id"],
             }

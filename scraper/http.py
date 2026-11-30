@@ -1,4 +1,6 @@
+import threading
 import time
+
 import requests
 
 HEADERS = {
@@ -7,15 +9,21 @@ HEADERS = {
     "Accept-Language": "es-AR,es;q=0.9",
 }
 
-_session = requests.Session()
-_session.headers.update(HEADERS)
+_local = threading.local()  # una sesión por hilo (cada tienda corre en su propio hilo)
 
 
-def get(url, params=None, headers=None, reintentos=3, pausa=1.0):
+def _session():
+    if not hasattr(_local, "s"):
+        _local.s = requests.Session()
+        _local.s.headers.update(HEADERS)
+    return _local.s
+
+
+def get(url, params=None, headers=None, reintentos=3, pausa=0.6):
     """GET con reintentos y una pausa entre pedidos para no saturar a las tiendas."""
     for intento in range(reintentos):
         try:
-            r = _session.get(url, params=params, headers=headers, timeout=25)
+            r = _session().get(url, params=params, headers=headers, timeout=25)
             time.sleep(pausa)
             if r.status_code in (200, 206):
                 return r

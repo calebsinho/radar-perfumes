@@ -29,7 +29,7 @@ def _urls_productos(base):
     return list(dict.fromkeys(productos))
 
 
-def scrapear(tienda):
+def scrapear(tienda, cat):
     base = tienda["url"].rstrip("/")
     limite = tienda.get("limite_productos", 300)
     for url in _urls_productos(base)[:limite]:
@@ -52,7 +52,7 @@ def scrapear(tienda):
             lista = float(v.get("compare_at_price_number") or 0) or precio
             opciones = " ".join(str(v.get(k)) for k in ("option0", "option1") if v.get(k))
             yield {
-                "id": f"{tienda['id']}:{v.get('id')}",
+                "sku": str(v.get("id")),
                 "nombre": html.unescape(f"{titulo} {opciones}".strip()),
                 "marca": "",
                 "url": url,

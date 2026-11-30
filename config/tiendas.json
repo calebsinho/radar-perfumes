@@ -1,22 +1,32 @@
 {
-  "_ayuda": "Para sumar una tienda, agregá un bloque. plataforma: vtex | shopify | tiendanube | mercadolibre. activa:false la saltea.",
-  "categoria": "perfumes",
-  "filtro": {
-    "incluir": ["fragan", "perfum", "eau de", "edp", "edt", "parfum", "colonia", "body splash"],
-    "excluir": ["capilar", "cabello", "pelo", "desodorante", "antitranspirante", "ambiente", "auto", "vela", "difusor", "textil"]
-  },
+  "_ayuda": "Tiendas disponibles. plataforma: vtex | shopify | tiendanube | mercadolibre. verificada:false = no la pude probar, si falla se saltea sola. Qué tienda va en qué categoría se define en categorias.json.",
   "tiendas": [
-    {"id": "farmacity",  "nombre": "Farmacity",  "plataforma": "vtex", "url": "https://www.farmacity.com",           "activa": true},
-    {"id": "simplicity", "nombre": "Simplicity", "plataforma": "vtex", "url": "https://www.simplicity.com.ar",       "activa": true},
-    {"id": "juleriaque", "nombre": "Juleriaque", "plataforma": "vtex", "url": "https://www.juleriaque.com.ar",       "activa": true},
-    {"id": "rouge",      "nombre": "Rouge",      "plataforma": "vtex", "url": "https://www.perfumeriasrouge.com",   "activa": true},
-    {"id": "beauty24",   "nombre": "Beauty24",   "plataforma": "vtex", "url": "https://www.beauty24.com.ar",        "activa": true},
-    {"id": "pigmento",   "nombre": "Pigmento",   "plataforma": "vtex", "url": "https://www.perfumeriaspigmento.com.ar", "activa": true},
+    {"id": "farmacity",   "nombre": "Farmacity",    "plataforma": "vtex", "url": "https://www.farmacity.com",               "verificada": true},
+    {"id": "simplicity",  "nombre": "Simplicity",   "plataforma": "vtex", "url": "https://www.simplicity.com.ar",           "verificada": true},
+    {"id": "juleriaque",  "nombre": "Juleriaque",   "plataforma": "vtex", "url": "https://www.juleriaque.com.ar",           "verificada": true},
+    {"id": "rouge",       "nombre": "Rouge",        "plataforma": "vtex", "url": "https://www.perfumeriasrouge.com",        "verificada": true},
+    {"id": "beauty24",    "nombre": "Beauty24",     "plataforma": "vtex", "url": "https://www.beauty24.com.ar",             "verificada": true},
+    {"id": "pigmento",    "nombre": "Pigmento",     "plataforma": "vtex", "url": "https://www.perfumeriaspigmento.com.ar",  "verificada": true},
 
-    {"id": "mercadolibre", "nombre": "Mercado Libre", "plataforma": "mercadolibre", "busqueda": "perfume original", "activa": false,
-     "_nota": "Necesita la variable de entorno ML_TOKEN (app en developers.mercadolibre.com.ar)."},
+    {"id": "naldo",       "nombre": "Naldo",        "plataforma": "vtex", "url": "https://www.naldo.com.ar",                "verificada": true},
+    {"id": "oncity",      "nombre": "OnCity",       "plataforma": "vtex", "url": "https://www.oncity.com",                  "verificada": true},
+    {"id": "carrefour",   "nombre": "Carrefour",    "plataforma": "vtex", "url": "https://www.carrefour.com.ar",            "verificada": true},
+    {"id": "megatone",    "nombre": "Megatone",     "plataforma": "vtex", "url": "https://www.megatone.net",                "verificada": false},
+    {"id": "cetrogar",    "nombre": "Cetrogar",     "plataforma": "vtex", "url": "https://www.cetrogar.com.ar",             "verificada": false},
+    {"id": "musimundo",   "nombre": "Musimundo",    "plataforma": "vtex", "url": "https://www.musimundo.com",               "verificada": false},
 
-    {"id": "ejemplo-shopify",    "nombre": "Tienda Shopify",    "plataforma": "shopify",    "url": "https://TIENDA.com.ar", "activa": false},
-    {"id": "ejemplo-tiendanube", "nombre": "Tienda Tiendanube", "plataforma": "tiendanube", "url": "https://TIENDA.com.ar", "activa": false}
+    {"id": "grid",        "nombre": "Grid",         "plataforma": "vtex", "url": "https://www.grid.com.ar",                 "verificada": true},
+    {"id": "sporting",    "nombre": "Sporting",     "plataforma": "vtex", "url": "https://www.sporting.com.ar",             "verificada": true},
+    {"id": "dexter",      "nombre": "Dexter",       "plataforma": "vtex", "url": "https://www.dexter.com.ar",               "verificada": false},
+    {"id": "moov",        "nombre": "Moov",         "plataforma": "vtex", "url": "https://www.moov.com.ar",                 "verificada": false},
+    {"id": "stockcenter", "nombre": "Stock Center", "plataforma": "vtex", "url": "https://www.stockcenter.com.ar",          "verificada": false},
+    {"id": "solodeportes","nombre": "Solo Deportes","plataforma": "vtex", "url": "https://www.solodeportes.com.ar",         "verificada": false},
+    {"id": "opensports",  "nombre": "Open Sports",  "plataforma": "vtex", "url": "https://www.opensports.com.ar",           "verificada": false},
+    {"id": "digitalsport","nombre": "Digital Sport","plataforma": "vtex", "url": "https://www.digitalsport.com.ar",         "verificada": false},
+    {"id": "nike",        "nombre": "Nike",         "plataforma": "vtex", "url": "https://www.nike.com.ar",                 "verificada": false},
+    {"id": "kevingston",  "nombre": "Kevingston",   "plataforma": "vtex", "url": "https://www.kevingston.com",              "verificada": false},
+    {"id": "rapsodia",    "nombre": "Rapsodia",     "plataforma": "vtex", "url": "https://www.rapsodia.com.ar",             "verificada": false},
+
+    {"id": "mercadolibre","nombre": "Mercado Libre","plataforma": "mercadolibre", "_nota": "Necesita ML_TOKEN. Usa los términos de cada categoría."}
   ]
 }

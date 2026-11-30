@@ -47,7 +47,32 @@ def clave(nombre, marca):
     return f"{m}|{' '.join(tokens)}|{conc}|{ml or ''}"
 
 
-def es_perfume(prod, filtro):
+def _coincide(palabra, texto):
+    """Palabras cortas (<=4 letras) tienen que ser palabra completa ("top" no matchea "Topper");
+    las largas alcanzan con el comienzo ("femenin" matchea "femenina")."""
+    p = _plano(palabra).strip()
+    if not p:
+        return False
+    fin = r"\b" if len(p) <= 4 else ""
+    return re.search(r"\b" + re.escape(p) + fin, texto) is not None
+
+
+def subcategoria(prod, subcats):
+    if not subcats:
+        return None
+    texto = " " + _plano(f"{prod.get('nombre', '')} {prod.get('categorias', '')}") + " "
+    for sc in subcats:
+        if not sc["palabras"] or any(_coincide(w, texto) for w in sc["palabras"]):
+            return sc["id"]
+    return subcats[-1]["id"]
+
+
+def pasa_filtro(prod, filtro):
+    # Si la tienda informa su categoría, tiene que ser una de las esperadas (evita "toallitas con perfume")
+    cats_tienda = _plano(prod.get("categorias", ""))
+    if filtro.get("categoria_tienda") and cats_tienda.strip() and not any(
+            _plano(x).strip() in cats_tienda for x in filtro["categoria_tienda"]):
+        return False
     texto = _plano(f"{prod.get('nombre', '')} {prod.get('categorias', '')}")
     if any(_plano(x).strip() in texto for x in filtro.get("excluir", [])):
         return False

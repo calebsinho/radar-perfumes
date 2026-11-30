@@ -2,7 +2,7 @@
 from ..http import get
 
 
-def scrapear(tienda):
+def scrapear(tienda, cat):
     base = tienda["url"].rstrip("/")
     pagina = 1
     while pagina <= 40:
@@ -23,7 +23,7 @@ def scrapear(tienda):
                 if v.get("title") and v["title"] != "Default Title":
                     titulo = f"{titulo} {v['title']}"
                 yield {
-                    "id": f"{tienda['id']}:{v['id']}",
+                    "sku": str(v["id"]),
                     "nombre": titulo,
                     "marca": p.get("vendor", ""),
                     "url": f"{base}/products/{p.get('handle', '')}",
