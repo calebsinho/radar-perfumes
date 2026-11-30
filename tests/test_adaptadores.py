@@ -138,6 +138,69 @@ def test_magento_marca_tienda():
     assert out and all(p["marca"] == "Rapsodia" for p in out)
 
 
+def test_tiendas_tecno():
+    from scraper.adapters import compragamer, fullh4rd, gezatek, maximus
+    html = (FIX / "tecno_tiendas.html").read_text(encoding="utf-8")
+    t = CAT["tecnologia"]
+    fh = list(fullh4rd._parsear(html, "https://fullh4rd.com.ar", {"descuento_fijo": 0.10}))
+    assert len(fh) == 2, fh
+    assert fh[0]["sku"] == "30118" and fh[0]["precio"] == 2761290 and fh[0]["precio_lista"] == 2761290, fh[0]  # 9% fijo: no es oferta
+    assert fh[0]["url"] == "https://fullh4rd.com.ar/prod/30118/placa-de-video-geforce-rtx-5070-ti-16gb-asus-tuf-gaming-oc-edition"
+    assert fh[0]["imagen"].startswith("https://fullh4rd.com.ar/img/") and fh[0]["marca"] == "Asus"
+    assert fh[1]["precio_lista"] == 138831 and fh[1]["marca"] == "LG", fh[1]   # 28% OFF: oferta de verdad
+    assert subcategoria(fh[0], t["subcategorias"]) == "componentes" and pasa_filtro(fh[0], t["filtro"])
+    mx = list(maximus._parsear(html, {}, "Notebooks"))
+    assert len(mx) == 1 and mx[0]["sku"] == "20993" and mx[0]["precio"] == 1973041 and mx[0]["precio_lista"] == 2466301, mx
+    assert mx[0]["marca"] == "Lenovo" and subcategoria(mx[0], t["subcategorias"]) == "notebooks"
+    gz = list(gezatek._parsear(html, {"descuento_fijo": 0.12}))
+    assert len(gz) == 1 and gz[0]["sku"] == "8262" and gz[0]["precio"] == 159990 and gz[0]["precio_lista"] == 159990, gz
+    assert gz[0]["nombre"].startswith("Monitor Gamer Cooler Master") and gz[0]["marca"] == "Cooler Master"
+    assert subcategoria(gz[0], t["subcategorias"]) == "monitores"
+
+    datos = {"productos": [{"id_producto": 21648, "nombre": 'Notebook ASUS Vivobook 15 15.6" FHD IPS Intel Core 7 150U 8GB DDR5 SSD 512GB Free DOS X1504VA-BQ5745',
+                             "id_marca": 8, "id_subcategoria": 58, "precioEspecial": 1476720, "precioEspecialAnterior": 1845900,
+                             "precioLista": 1640800, "stock": 10, "vendible": 1, "visible_solo_en_combo": False, "visible_solo_en_ATPC": False,
+                             "imagenes": [{"nombre": "57138_Notebook_ASUS_aa9dae64", "orden": 1}]},
+                            {"id_producto": 1, "nombre": "Combo oculto", "vendible": 1, "precioEspecial": 5, "visible_solo_en_combo": True}],
+             "marcas": [{"id": 8, "nombre": "Asus"}], "categorias_sub": [{"id": 58, "nombre": "Notebooks"}]}
+
+    class J:
+        def __init__(self, d): self.status_code, self._d = 200, d
+        def json(self): return self._d
+
+    with mock.patch.object(compragamer, "get", side_effect=lambda u, **k: J(datos[u.rsplit("/", 1)[1]])):
+        cg = list(compragamer.scrapear({"url": "https://compragamer.com"}, t))
+    assert len(cg) == 1, cg
+    p = cg[0]
+    assert p["precio"] == 1476720 and p["precio_lista"] == 1845900 and p["stock"] == 10 and p["marca"] == "Asus", p
+    assert p["url"] == "https://compragamer.com/producto/Notebook_ASUS_Vivobook_15_15_6_FHD_IPS_Intel_Core_7_150U_8GB_DDR5_SSD_512GB_Free_DOS_X1504VA_BQ5745_21648"
+    assert p["imagen"] == "https://imagenes.compragamer.com/productos/compragamer_Imganen_general_57138_Notebook_ASUS_aa9dae64-grn.jpg"
+    assert subcategoria(p, t["subcategorias"]) == "notebooks"
+
+
+def test_tiendas_ropa():
+    from scraper.adapters import digitalsport, vaypol
+    r = CAT["ropa"]
+    ds = list(digitalsport._parsear((FIX / "ropa_tiendas.html").read_text(encoding="utf-8"), "https://www.digitalsport.com.ar"))
+    assert len(ds) == 2, ds
+    assert ds[0]["sku"] == "695690" and ds[0]["precio"] == 54999 and ds[0]["precio_lista"] == 100000, ds[0]
+    assert ds[0]["nombre"] == "Remera boston celtics Nike" and ds[0]["marca"] == "Nike"
+    assert ds[0]["imagen"] == "https://www.digitalsport.com.ar/files/products/69cb0d6fceef6-695690-280x280.jpg"
+    assert ds[1]["precio"] == ds[1]["precio_lista"] == 169999 and subcategoria(ds[1], r["subcategorias"]) == "remeras"
+    item = {"id": 35729, "sizes_on_stock": 202, "name": "Ojotas adidas Adilette Shower", "brand_name": "adidas",
+            "all_prices": {"original": 59999, "sale_price": 41999}, "url": "ojotas-adidas-adilette-shower-35729-40000391",
+            "dummy_images": [{"url": "https://production.cdn.vaypol.com/variants/x/y"}]}
+    html = '<script id="__NEXT_DATA__" type="application/json">' + json.dumps(
+        {"props": {"pageProps": {"initialReduxState": {"products": {"items": [item]}}}}}) + "</script>"
+    with mock.patch.object(vaypol, "get", side_effect=[Resp(html), Resp(html)]) as g:
+        vp = list(vaypol.scrapear({"url": "https://www.vaypol.com.ar"}, r))
+    assert len(vp) == 1 and g.call_count == 2, vp        # la 2da página no trae nada nuevo: corta
+    p = vp[0]
+    assert p["precio"] == 41999 and p["precio_lista"] == 59999 and p["marca"] == "Adidas" and p["stock"] == 202, p
+    assert p["url"] == "https://www.vaypol.com.ar/ojotas-adidas-adilette-shower-35729-40000391"
+    assert pasa_filtro(p, r["filtro"]) and subcategoria(p, r["subcategorias"]) == "zapatillas"
+
+
 if __name__ == "__main__":
-    test_sfcc(); test_magento(); test_marcas(); test_vtex_espacios_y_fallas(); test_sfcc_pwa_puma(); test_megatone(); test_magento_marca_tienda()
-    print("Adaptadores VTEX, Salesforce, Salesforce PWA (Puma), Magento y Megatone OK")
+    test_sfcc(); test_magento(); test_marcas(); test_vtex_espacios_y_fallas(); test_sfcc_pwa_puma(); test_megatone(); test_magento_marca_tienda(); test_tiendas_tecno(); test_tiendas_ropa()
+    print("Adaptadores VTEX, Salesforce, Salesforce PWA (Puma), Magento, Megatone, Compra Gamer, Fullh4rd, Maximus, Gezatek, Digital Sport y Vaypol OK")
