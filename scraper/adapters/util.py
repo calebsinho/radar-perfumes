@@ -3,14 +3,15 @@ import re
 
 
 def pesos(txt):
-    """'$1.429.999' -> 1429999.0 ; '$181806.82' -> 181806.82"""
-    t = re.sub(r"[^\d,.]", "", txt or "")
+    """'$1.429.999' -> 1429999.0 ; '$181806.82' -> 181806.82 ; '$106237.5' -> 106237.5 ; '$1.299,90' -> 1299.9"""
+    t = re.sub(r"[^\d,.]", "", txt or "").strip(".,")
     if not t:
         return None
-    if re.search(r"[.,]\d{2}$", t) and not re.search(r"\.\d{3}$", t):   # decimales al final
-        t, dec = t[:-3], t[-2:]
-        return float(re.sub(r"[.,]", "", t) + "." + dec)
-    return float(re.sub(r"[.,]", "", t))
+    m = re.search(r"[.,](\d{1,2})$", t)          # 1 o 2 dígitos después del último separador = decimales
+    if m:
+        entero = re.sub(r"[.,]", "", t[:m.start()])
+        return float(f"{entero or 0}.{m.group(1)}")
+    return float(re.sub(r"[.,]", "", t))          # si no, los puntos/comas son de miles
 
 
 def lista_real(precio, lista, tienda):

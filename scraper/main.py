@@ -49,6 +49,8 @@ def _scrapear_tienda(tienda, cats):
             for p in ADAPTADORES[tienda["plataforma"]].scrapear(tienda, cat):
                 if not pasa_filtro(p, cat["filtro"]):
                     continue
+                if p["precio_lista"] > p["precio"] * 4:   # tachado imposible (>75% OFF): error de lectura, se ignora
+                    p["precio_lista"] = p["precio"]
                 p.update({
                     "id": id_producto(cat["id"], tienda["id"], p.pop("sku")),
                     "tienda": tienda["id"], "categoria": cat["id"],
