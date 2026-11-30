@@ -57,6 +57,38 @@ def test_marcas():
     assert adivinar_marca("Buzo genérico") == ""
 
 
+
+def test_vtex_espacios_y_fallas():
+    from scraper.adapters import vtex
+
+    class R:
+        def __init__(self, code, data): self.status_code, self._d = code, data
+        def json(self): return self._d
+
+    urls = []
+    prod = {"productId": "1", "productName": "Perfume X Eau de Parfum", "brand": "X", "link": "l", "categories": ["/Fragancias/"],
+            "items": [{"itemId": "9", "name": "100 ml", "images": [], "sellers": [{"commertialOffer": {"Price": 10, "ListPrice": 20, "AvailableQuantity": 1}}]}]}
+
+    def falso(url, **k):
+        urls.append(url)
+        if "malo" in url:
+            return R(400, None)
+        return R(206, [prod] if "_from=0" in url else [])
+
+    with mock.patch.object(vtex, "get", side_effect=falso):
+        out = list(vtex.scrapear({"url": "https://t", "nombre": "T"}, {"terminos": ["eau de parfum", "malo", "perfume"]}))
+    assert "ft=eau%20de%20parfum" in urls[0] and "+" not in urls[0], urls[0]
+    assert any("ft=perfume" in u for u in urls), "un término que falla no debe cortar los siguientes"
+    assert len(out) == 1
+    # si el primer pedido de todos falla, la tienda se reporta como caída
+    with mock.patch.object(vtex, "get", return_value=R(403, None)):
+        try:
+            list(vtex.scrapear({"url": "https://t"}, {"terminos": ["a", "b"]}))
+            raise AssertionError("debía fallar")
+        except RuntimeError as e:
+            assert "403" in str(e)
+
+
 if __name__ == "__main__":
-    test_sfcc(); test_magento(); test_marcas()
-    print("Adaptadores Salesforce y Magento OK")
+    test_sfcc(); test_magento(); test_marcas(); test_vtex_espacios_y_fallas()
+    print("Adaptadores VTEX, Salesforce y Magento OK")

@@ -34,7 +34,8 @@ def fake_get_factory(catalogos):
     def fake_get(url, params=None, **k):
         tienda = url.split("//")[1].split("/")[0]
         # cada tienda devuelve su catálogo solo para el primer término de búsqueda, página 1
-        return Resp(catalogos.get(tienda, []) if params["_from"] == 0 else [])
+        desde = params["_from"] if params else int(url.split("_from=")[1].split("&")[0])
+        return Resp(catalogos.get(tienda, []) if desde == 0 else [])
     return fake_get
 
 

@@ -1,4 +1,6 @@
 """Tiendas VTEX: API pública de catálogo con precio actual y precio de lista."""
+from urllib.parse import quote
+
 from ..http import get
 
 PAGINA = 50          # VTEX devuelve como máximo 50 por pedido
@@ -42,19 +44,29 @@ def scrapear(tienda, cat):
     agrupar = cat.get("agrupar_variantes", False)
     max_offset = min(MAX_OFFSET, cat.get("max_paginas", 20) * PAGINA)
     vistos = set()
+    funciono, fallas = False, []
 
     for termino in cat["terminos"]:
         desde = 0
         while desde < max_offset:
-            r = get(f"{base}/api/catalog_system/pub/products/search",
-                    params={"ft": termino, "_from": desde, "_to": desde + PAGINA - 1})
+            # Los espacios van como %20: el firewall de VTEX rechaza "+" con
+            # "400 Bad Request! Scripts are not allowed!" (requests usa "+" si se pasa params=)
+            r = get(f"{base}/api/catalog_system/pub/products/search"
+                    f"?ft={quote(termino)}&_from={desde}&_to={desde + PAGINA - 1}")
+            error = None
             if r is None or r.status_code not in (200, 206):
-                # Se corta acá y el motivo queda en el log (bloqueo, otra plataforma, caída)
-                raise RuntimeError(f"HTTP {getattr(r, 'status_code', 'sin respuesta')} en la API de VTEX")
-            try:
-                productos = r.json()
-            except ValueError:
-                raise RuntimeError("no devolvió JSON (otra plataforma o protección anti-bots)")
+                error = f"HTTP {getattr(r, 'status_code', 'sin respuesta')} en la API de VTEX"
+            else:
+                try:
+                    productos = r.json()
+                except ValueError:
+                    error = "no devolvió JSON (otra plataforma o protección anti-bots)"
+            if error:
+                if not funciono and not fallas and desde == 0:
+                    raise RuntimeError(error)  # la tienda no anda: no insistir con el resto
+                fallas.append(f"'{termino}': {error}")
+                break  # falla un término: se sigue con el siguiente
+            funciono = True
             if not isinstance(productos, list) or not productos:
                 break
 
@@ -91,3 +103,5 @@ def scrapear(tienda, cat):
             if len(productos) < PAGINA:
                 break
             desde += PAGINA
+    if fallas:
+        print(f"  ⚠ {tienda.get('nombre', base)}: " + "; ".join(fallas[:3]))
