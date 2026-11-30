@@ -1,126 +1,198 @@
-"""Corre todos los scrapers, guarda precios y genera web/data/ofertas.json.
+"""Corre todos los scrapers, guarda precios y genera los JSON de la web.
 
 Uso:
-    python -m scraper.main                 # todas las tiendas activas
-    python -m scraper.main --solo rouge    # una sola tienda (para probar)
+    python -m scraper.main                         # todo
+    python -m scraper.main --categoria ropa        # una categoría
+    python -m scraper.main --tienda grid           # una tienda (en todas sus categorías)
 """
 import argparse
 import json
 import statistics
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import db
 from .adapters import mercadolibre, shopify, tiendanube, vtex
-from .normalizar import clave, es_perfume, mililitros
+from .normalizar import clave, mililitros, pasa_filtro, subcategoria
 
 RAIZ = Path(__file__).resolve().parent.parent
 ADAPTADORES = {"vtex": vtex, "shopify": shopify, "tiendanube": tiendanube, "mercadolibre": mercadolibre}
 
 DESCUENTO_SOSPECHOSO = 0.70   # más de 70% OFF: posible error de precio o réplica
 MIN_PUNTOS_HISTORIAL = 3      # cuántos registros hacen falta para opinar sobre el "precio habitual"
+TOP_OFERTAS = 200
 
 
-def scrapear(config, solo=None):
-    fecha = db.ahora()
-    con = db.conectar(RAIZ / "data" / "precios.db")
-    vistos, resumen = set(), {}
-    for t in config["tiendas"]:
-        if solo and t["id"] != solo:
-            continue
-        if not solo and not t.get("activa", True):
-            continue
-        print(f"→ {t['nombre']} ({t['plataforma']})")
+def cargar_config(dir_config):
+    d = Path(dir_config)
+    tiendas = {t["id"]: t for t in json.loads((d / "tiendas.json").read_text(encoding="utf-8"))["tiendas"]}
+    cats = json.loads((d / "categorias.json").read_text(encoding="utf-8"))["categorias"]
+    return tiendas, cats
+
+
+def id_producto(cat_id, tienda_id, sku):
+    # Los perfumes conservan el formato viejo para no perder el historial ya guardado
+    return f"{tienda_id}:{sku}" if cat_id == "perfumes" else f"{cat_id}:{tienda_id}:{sku}"
+
+
+def _scrapear_tienda(tienda, cats):
+    """Corre en su propio hilo: una tienda, todas sus categorías."""
+    salida, resumen = [], {}
+    for cat in cats:
         n = 0
         try:
-            for p in ADAPTADORES[t["plataforma"]].scrapear(t):
-                if not es_perfume(p, config["filtro"]):
+            for p in ADAPTADORES[tienda["plataforma"]].scrapear(tienda, cat):
+                if not pasa_filtro(p, cat["filtro"]):
                     continue
-                p["tienda"] = t["id"]
-                p["clave"] = clave(p["nombre"], p["marca"])
-                p["ml"] = mililitros(p["nombre"])
-                db.guardar(con, p, fecha)
-                vistos.add(p["id"])
+                p.update({
+                    "id": id_producto(cat["id"], tienda["id"], p.pop("sku")),
+                    "tienda": tienda["id"], "categoria": cat["id"],
+                    "subcategoria": subcategoria(p, cat.get("subcategorias")),
+                    "clave": clave(p["nombre"], p["marca"]), "ml": mililitros(p["nombre"]),
+                })
+                salida.append(p)
                 n += 1
         except Exception as e:  # una tienda caída no frena al resto
-            print(f"  ✗ error: {e}")
-        con.commit()
-        resumen[t["id"]] = n
-        print(f"  {n} perfumes")
+            print(f"  ✗ {tienda['nombre']} / {cat['nombre']}: {e}")
+        resumen[cat["id"]] = n
+    print(f"→ {tienda['nombre']}: " + ", ".join(f"{k} {v}" for k, v in resumen.items()))
+    return tienda["id"], salida, resumen
+
+
+def scrapear(tiendas, cats, solo_cat=None, solo_tienda=None):
+    fecha = db.ahora()
+    con = db.conectar(RAIZ / "data" / "precios.db")
+    cats = [c for c in cats if not solo_cat or c["id"] == solo_cat]
+
+    trabajos = defaultdict(list)  # tienda -> categorías que le tocan
+    for c in cats:
+        for tid in c["tiendas"]:
+            if tid in tiendas and (not solo_tienda or tid == solo_tienda):
+                trabajos[tid].append(c)
+
+    vistos, resumen = set(), defaultdict(dict)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        for tid, productos, res in pool.map(lambda kv: _scrapear_tienda(tiendas[kv[0]], kv[1]), trabajos.items()):
+            for p in productos:
+                db.guardar(con, p, fecha)
+                vistos.add(p["id"])
+            for cid, n in res.items():
+                resumen[cid][tid] = n
+            con.commit()
     return con, vistos, resumen, fecha
 
 
-def analizar(con, vistos, config, fecha, resumen):
-    nombres = {t["id"]: t["nombre"] for t in config["tiendas"]}
-    filas = [dict(r) for r in con.execute("SELECT * FROM productos WHERE disponible=1")]
-    filas = [f for f in filas if f["id"] in vistos]
+def _analizar_producto(con, f, nombres):
+    hist = db.historial(con, f["id"])
+    if not hist:
+        return None
+    precio, lista = hist[-1]["precio"], hist[-1]["precio_lista"]
+    precios = [h["precio"] for h in hist]
+    desc_lista = round(1 - precio / lista, 3) if lista > precio else 0.0
+    habitual = statistics.median(precios) if len(precios) >= MIN_PUNTOS_HISTORIAL else None
+    desc_real = round(1 - precio / habitual, 3) if habitual and habitual > precio else (0.0 if habitual else None)
 
-    salida = []
-    for f in filas:
-        hist = db.historial(con, f["id"])
-        if not hist:
-            continue
-        precio, lista = hist[-1]["precio"], hist[-1]["precio_lista"]
-        precios = [h["precio"] for h in hist]
-        desc_lista = round(1 - precio / lista, 3) if lista > precio else 0.0
+    alertas = []
+    if desc_lista >= DESCUENTO_SOSPECHOSO:
+        alertas.append("descuento_muy_alto")
+    if habitual and lista > max(precios) * 1.15 and desc_lista > 0.1:
+        alertas.append("precio_lista_inflado")
 
-        habitual = statistics.median(precios) if len(precios) >= MIN_PUNTOS_HISTORIAL else None
-        desc_real = round(1 - precio / habitual, 3) if habitual and habitual > precio else (0.0 if habitual else None)
+    return {
+        "id": f["id"], "tienda": f["tienda"], "tienda_nombre": nombres.get(f["tienda"], f["tienda"]),
+        "categoria": f["categoria"], "subcategoria": f["subcategoria"],
+        "nombre": f["nombre"], "marca": f["marca"], "url": f["url"], "imagen": f["imagen"],
+        "ml": f["ml"], "clave": f["clave"], "variantes": json.loads(f["variantes"] or "[]"),
+        "precio": precio, "precio_lista": lista,
+        "descuento": desc_lista, "descuento_real": desc_real,
+        "minimo_30d": min(precios), "puntos_historial": len(precios),
+        "minimo_historico": len(precios) >= MIN_PUNTOS_HISTORIAL and precio <= min(precios),
+        "historial": [[h["fecha"][:10], h["precio"]] for h in hist][-20:],
+        "alertas": alertas,
+    }
 
-        alertas = []
-        if desc_lista >= DESCUENTO_SOSPECHOSO:
-            alertas.append("descuento_muy_alto")
-        if habitual and lista > max(precios) * 1.15 and desc_lista > 0.1:
-            alertas.append("precio_lista_inflado")
 
-        salida.append({
-            "id": f["id"], "tienda": f["tienda"], "tienda_nombre": nombres.get(f["tienda"], f["tienda"]),
-            "nombre": f["nombre"], "marca": f["marca"], "url": f["url"], "imagen": f["imagen"],
-            "ml": f["ml"], "clave": f["clave"],
-            "precio": precio, "precio_lista": lista,
-            "descuento": desc_lista, "descuento_real": desc_real,
-            "minimo_30d": min(precios), "maximo_30d": max(precios), "puntos_historial": len(precios),
-            "minimo_historico": len(precios) >= MIN_PUNTOS_HISTORIAL and precio <= min(precios),
-            "historial": [[h["fecha"][:10], h["precio"]] for h in hist][-30:],
-            "alertas": alertas,
-        })
-
-    # Comparación entre tiendas: mismo perfume (marca + nombre + concentración + ml)
+def _comparar_tiendas(salida, por_ml):
     grupos = defaultdict(list)
     for p in salida:
         marca, nombre, _, ml = p["clave"].split("|")
-        if marca and nombre and ml:
+        if marca and nombre and (ml or not por_ml):
             grupos[p["clave"]].append(p)
     for grupo in grupos.values():
+        if len({x["tienda"] for x in grupo}) < 2:
+            continue
         mediana = statistics.median(x["precio"] for x in grupo)
         mas_barato = min(x["precio"] for x in grupo)
         for p in grupo:
             p["otras_tiendas"] = sorted(
-                [{"tienda": x["tienda_nombre"], "precio": x["precio"], "url": x["url"]} for x in grupo if x["id"] != p["id"]],
-                key=lambda x: x["precio"])
-            p["es_el_mas_barato"] = len(grupo) > 1 and p["precio"] == mas_barato
+                [{"tienda": x["tienda_nombre"], "precio": x["precio"], "url": x["url"]} for x in grupo if x["tienda"] != p["tienda"]],
+                key=lambda x: x["precio"])[:4]
+            p["es_el_mas_barato"] = p["precio"] == mas_barato
             if len(grupo) >= 3 and p["precio"] < mediana * 0.35:
                 p["alertas"].append("muy_por_debajo_de_otras_tiendas")
 
-    salida.sort(key=lambda p: (p["descuento_real"] if p["descuento_real"] is not None else p["descuento"]), reverse=True)
-    destino = RAIZ / "web" / "data" / "ofertas.json"
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    destino.write_text(json.dumps({
-        "generado": fecha, "categoria": config.get("categoria", "perfumes"),
-        "tiendas": [{"id": k, "nombre": nombres.get(k, k), "productos": v} for k, v in resumen.items()],
-        "productos": salida,
-    }, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"\n✓ {len(salida)} productos → {destino.relative_to(RAIZ)}")
+
+def _orden(p):
+    return p["descuento_real"] if p["descuento_real"] is not None else p["descuento"]
+
+
+def analizar(con, vistos, tiendas, cats, fecha, resumen):
+    nombres = {k: t["nombre"] for k, t in tiendas.items()}
+    destino = RAIZ / "web" / "data"
+    destino.mkdir(parents=True, exist_ok=True)
+    indice, top = [], []
+
+    for cat in cats:
+        filas = [dict(r) for r in con.execute(
+            "SELECT * FROM productos WHERE disponible=1 AND categoria=?", (cat["id"],)) if r["id"] in vistos]
+        if not filas and cat["id"] not in resumen:
+            # categoría no corrida esta vez (--categoria / --tienda): se deja el JSON anterior
+            viejo = destino / f"{cat['id']}.json"
+            if viejo.exists():
+                indice.append(json.loads(viejo.read_text(encoding="utf-8"))["resumen"])
+            continue
+        salida = [x for x in (_analizar_producto(con, f, nombres) for f in filas) if x]
+        _comparar_tiendas(salida, cat.get("comparar_por_ml", False))
+        salida.sort(key=_orden, reverse=True)
+
+        conteo_sub = defaultdict(int)
+        for p in salida:
+            conteo_sub[p["subcategoria"]] += 1
+        res = {
+            "id": cat["id"], "nombre": cat["nombre"], "emoji": cat.get("emoji", ""), "productos": len(salida),
+            "subcategorias": [{"id": s["id"], "nombre": s["nombre"], "productos": conteo_sub.get(s["id"], 0)}
+                              for s in cat.get("subcategorias", [])],
+            "tiendas": [{"id": t, "nombre": nombres.get(t, t), "productos": n}
+                        for t, n in sorted(resumen.get(cat["id"], {}).items()) if n],
+        }
+        (destino / f"{cat['id']}.json").write_text(json.dumps(
+            {"generado": fecha, "resumen": res, "productos": salida},
+            ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        indice.append(res)
+        top += [p for p in salida if not p["alertas"] and _orden(p) >= 0.15]
+        print(f"✓ {cat['nombre']}: {len(salida)} productos")
+
+    # Top ofertas de todas las categorías: primero las promos reales, después las de precio tachado
+    top.sort(key=lambda p: (p["descuento_real"] or 0, p["descuento"]), reverse=True)
+    (destino / "ofertas.json").write_text(json.dumps(
+        {"generado": fecha, "resumen": {"id": "top", "nombre": "Top ofertas", "emoji": "🔥", "productos": len(top[:TOP_OFERTAS]),
+                                         "subcategorias": [], "tiendas": []},
+         "productos": top[:TOP_OFERTAS]}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    (destino / "indice.json").write_text(json.dumps(
+        {"generado": fecha, "categorias": indice}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--solo", help="id de una tienda para probar")
-    ap.add_argument("--config", default=str(RAIZ / "config" / "tiendas.json"))
+    ap.add_argument("--categoria", help="id de una categoría (ej: ropa)")
+    ap.add_argument("--tienda", help="id de una tienda (ej: grid)")
+    ap.add_argument("--config", default=str(RAIZ / "config"))
     args = ap.parse_args()
-    config = json.loads(Path(args.config).read_text(encoding="utf-8"))
-    con, vistos, resumen, fecha = scrapear(config, args.solo)
-    analizar(con, vistos, config, fecha, resumen)
+    tiendas, cats = cargar_config(args.config)
+    con, vistos, resumen, fecha = scrapear(tiendas, cats, args.categoria, args.tienda)
+    analizar(con, vistos, tiendas, cats, fecha, resumen)
+    db.podar(con)
 
 
 if __name__ == "__main__":

@@ -1,62 +1,48 @@
-# Radar de Perfumes 🇦🇷
+# Radar de Ofertas 🇦🇷
 
-Compara precios de perfumes entre tiendas argentinas y muestra las mejores promos,
+Compara precios entre tiendas argentinas y muestra las mejores promos,
 distinguiendo **descuentos reales** de **precios tachados inflados**.
 
-## Tiendas incluidas
+🌐 **calebsinho.github.io/radar-perfumes**
 
-| Tienda | Plataforma | Estado |
+## Categorías
+
+| Categoría | Subcategorías | Tiendas |
 |---|---|---|
-| Farmacity | VTEX | ✅ activa |
-| Simplicity | VTEX | ✅ activa |
-| Juleriaque | VTEX | ✅ activa |
-| Rouge | VTEX | ✅ activa |
-| Beauty24 | VTEX | ✅ activa |
-| Pigmento | VTEX | ✅ activa |
-| Mercado Libre | API oficial | ⏸ necesita `ML_TOKEN` |
-| Cualquier Shopify | `/products.json` | plantilla lista |
-| Cualquier Tiendanube | sitemap + página | experimental |
+| 🌸 Perfumes | Mujer, Hombre, Unisex | Farmacity, Simplicity, Juleriaque, Rouge, Beauty24, Pigmento |
+| 💄 Maquillaje y skincare | Rostro, Ojos, Labios, Skincare, Protector solar, Uñas | las mismas perfumerías |
+| 📱 Tecnología | (todo junto) | Naldo, OnCity, Carrefour, Megatone*, Cetrogar*, Musimundo* |
+| 🏠 Electrodomésticos | — | las mismas de tecnología |
+| 👟 Ropa y zapatillas | Zapatillas, Remeras, Buzos y camperas, Pantalones, Shorts, Medias, Accesorios | Grid, Sporting, Dexter*, Moov*, Stock Center*, Solo Deportes*, Open Sports*, Digital Sport*, Nike*, Kevingston*, Rapsodia* |
+
+\* sin verificar: si la tienda no responde, se saltea sola. En el log de cada corrida (pestaña Actions) se ve cuántos productos trajo cada una.
+
+## Cómo se configura
+
+- `config/tiendas.json`: lista de tiendas y su plataforma.
+- `config/categorias.json`: qué buscar en cada categoría, en qué tiendas, filtros y subcategorías.
+
+**Sumar una tienda**: si `https://TIENDA/api/catalog_system/pub/products/search?ft=algo` devuelve JSON es VTEX;
+agregala a `tiendas.json` y poné su `id` en las categorías que correspondan.
+
+**Sumar una categoría**: copiá un bloque de `categorias.json` y cambiá términos, filtros y tiendas.
 
 ## Correrlo en tu PC
 
 ```bash
 pip install -r requirements.txt
-python -m scraper.main --solo rouge   # probar una tienda (rápido)
-python -m scraper.main                # todas (tarda unos minutos)
-python -m http.server 8000 -d web     # abrir http://localhost:8000
+python -m scraper.main --tienda grid          # probar una tienda
+python -m scraper.main --categoria ropa       # una categoría
+python -m scraper.main                        # todo
+python -m http.server 8000 -d web             # abrir http://localhost:8000
+python tests/test_pipeline.py                 # tests
 ```
-
-## Sumar una tienda
-
-1. Fijate la plataforma: si `https://TIENDA/api/catalog_system/pub/products/search?ft=perfume`
-   devuelve JSON → es **VTEX**. Si `https://TIENDA/products.json` devuelve JSON → es **Shopify**.
-   Si en el código fuente aparece `tiendanube` o `nuvemshop` → es **Tiendanube**.
-2. Agregá una línea en `config/tiendas.json`.
-
-## Cambiar de categoría (ropa, tecnología…)
-
-Copiá `config/tiendas.json` como `config/tecnologia.json`, cambiá `filtro` y los `terminos`
-de búsqueda de cada tienda, y corré `python -m scraper.main --config config/tecnologia.json`.
 
 ## Cómo detecta las promos reales
 
 - **Descuento**: precio actual vs. precio tachado de la tienda.
-- **Descuento real**: precio actual vs. lo que la tienda cobró normalmente en los últimos 30 días
-  (necesita al menos 3 días de historial; por eso al principio dice "Sin historial aún").
+- **Descuento real**: precio actual vs. lo que la tienda cobró normalmente en los últimos 30 días.
 - **Alertas**: más de 70% OFF, precio tachado más alto que cualquier precio real cobrado,
   o un precio menor al 35% de lo que cobran otras tiendas.
 
-## Publicarlo gratis con actualización automática
-
-1. Subí la carpeta a un repo de GitHub.
-2. Settings → Pages → Source: **GitHub Actions**.
-3. Actions → "Actualizar ofertas" → **Run workflow**. Después corre solo cada 6 horas.
-
-## Tests
-
-```bash
-python tests/test_pipeline.py
-```
-
-> Respetá a las tiendas: el scraper espera entre pedidos y corre cada 6 horas. Si alguna te bloquea,
-> desactivala en el config.
+El historial se guarda en `data/precios.db` (SQLite) y se conserva entre corridas con la caché de GitHub Actions.
