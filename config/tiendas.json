@@ -13,6 +13,9 @@
     {"id": "carrefour",   "nombre": "Carrefour",    "plataforma": "vtex", "url": "https://www.carrefour.com.ar",            "verificada": true},
     {"id": "megatone",    "nombre": "Megatone",     "plataforma": "vtex", "url": "https://www.megatone.net",                "verificada": false},
     {"id": "cetrogar",    "nombre": "Cetrogar",     "plataforma": "vtex", "url": "https://www.cetrogar.com.ar",             "verificada": false},
+    {"id": "motorola",    "nombre": "Motorola",     "plataforma": "vtex", "url": "https://www.motorola.com.ar",             "verificada": true},
+    {"id": "provinciacompras", "nombre": "Provincia Compras", "plataforma": "vtex", "url": "https://www.provinciacompras.com.ar", "verificada": true,
+     "_nota": "Marketplace del Banco Provincia: varios vendedores, se toma la oferta más barata con stock"},
     {"id": "musimundo",   "nombre": "Musimundo",    "plataforma": "vtex", "url": "https://www.musimundo.com",               "verificada": false},
 
     {"id": "grid",        "nombre": "Grid",         "plataforma": "vtex", "url": "https://www.grid.com.ar",                 "verificada": true},
@@ -23,6 +26,7 @@
     {"id": "solodeportes","nombre": "Solo Deportes","plataforma": "magento", "url": "https://www.solodeportes.com.ar", "max_paginas": 25, "verificada": true},
     {"id": "opensports",  "nombre": "Open Sports",  "plataforma": "magento", "url": "https://www.opensports.com.ar",   "max_paginas": 15, "verificada": true},
     {"id": "nike",        "nombre": "Nike",         "plataforma": "vtex", "url": "https://www.nike.com.ar",                 "verificada": true, "_nota": "API abierta desde navegador; si falla en GitHub es por anti-bots"},
+    {"id": "topper",      "nombre": "Topper",       "plataforma": "vtex", "url": "https://www.topper.com.ar",               "verificada": true},
     {"id": "kevingston",  "nombre": "Kevingston",   "plataforma": "vtex", "url": "https://www.kevingston.com",              "verificada": false},
     {"id": "rapsodia",    "nombre": "Rapsodia",     "plataforma": "vtex", "url": "https://www.rapsodia.com.ar",             "verificada": false},
 

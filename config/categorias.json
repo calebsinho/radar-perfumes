@@ -3,7 +3,7 @@
   "categorias": [
     {
       "id": "perfumes", "nombre": "Perfumes", "emoji": "🌸",
-      "tiendas": ["farmacity", "simplicity", "juleriaque", "rouge", "beauty24", "pigmento"],
+      "tiendas": ["farmacity", "simplicity", "juleriaque", "rouge", "beauty24", "pigmento", "provinciacompras"],
       "terminos": ["perfume", "eau de parfum", "eau de toilette", "fragancia"],
       "comparar_por_ml": true,
       "filtro": {
@@ -20,7 +20,7 @@
     },
     {
       "id": "maquillaje", "nombre": "Maquillaje y skincare", "emoji": "💄",
-      "tiendas": ["farmacity", "simplicity", "juleriaque", "rouge", "beauty24", "pigmento"],
+      "tiendas": ["farmacity", "simplicity", "juleriaque", "rouge", "beauty24", "pigmento", "provinciacompras"],
       "terminos": ["maquillaje", "labial", "base de maquillaje", "mascara de pestañas", "delineador", "rubor", "corrector",
                    "serum", "crema facial", "protector solar", "limpiador facial", "esmalte"],
       "filtro": {
@@ -40,19 +40,20 @@
     },
     {
       "id": "tecnologia", "nombre": "Tecnología", "emoji": "📱",
-      "tiendas": ["naldo", "oncity", "carrefour", "megatone", "cetrogar", "musimundo"],
+      "tiendas": ["naldo", "oncity", "carrefour", "motorola", "provinciacompras", "megatone", "cetrogar", "musimundo"],
       "terminos": ["celular", "smartphone", "notebook", "tablet", "smart tv", "monitor", "auriculares", "parlante",
                    "consola", "playstation", "smartwatch", "impresora", "pc gamer", "teclado", "mouse", "joystick"],
       "filtro": {
         "incluir": ["celular", "smartphone", "notebook", "laptop", "tablet", "smart tv", "televisor", "monitor", "auricular",
                     "parlante", "consola", "playstation", "xbox", "nintendo", "smartwatch", "reloj inteligente", "camara",
                     "impresora", "computadora", "pc gamer", "teclado", "mouse", "joystick", "tecnolog", "informatica", "electronica", "gamer"],
-        "excluir": ["funda", "vidrio templado", "protector de pantalla", "film", "soporte", "repuesto", "juguete", "cartucho", "toner"]
+        "excluir": ["funda", "vidrio templado", "protector de pantalla", "film", "soporte", "repuesto", "juguete", "cartucho", "toner",
+                    "moto care", "proteccion dano", "garantia extendida", "seguro", "cinta caminadora"]
       }
     },
     {
       "id": "electro", "nombre": "Electrodomésticos", "emoji": "🏠",
-      "tiendas": ["naldo", "oncity", "carrefour", "megatone", "cetrogar", "musimundo"],
+      "tiendas": ["naldo", "oncity", "carrefour", "provinciacompras", "megatone", "cetrogar", "musimundo"],
       "terminos": ["heladera", "lavarropas", "aire acondicionado", "microondas", "cafetera", "freidora de aire", "aspiradora",
                    "ventilador", "cocina", "horno electrico", "pava electrica", "secarropas", "lavavajillas", "termotanque"],
       "filtro": {
@@ -64,7 +65,7 @@
     },
     {
       "id": "ropa", "nombre": "Ropa y zapatillas", "emoji": "👟",
-      "tiendas": ["grid", "sporting", "dexter", "moov", "stockcenter", "solodeportes", "opensports", "nike", "kevingston", "rapsodia"],
+      "tiendas": ["grid", "sporting", "dexter", "moov", "stockcenter", "solodeportes", "opensports", "topper", "provinciacompras", "nike", "kevingston", "rapsodia"],
       "terminos": ["zapatillas", "remera", "buzo", "campera", "pantalon", "jogging", "short", "calza", "medias", "gorra", "mochila", "camiseta"],
       "agrupar_variantes": true,
       "filtro": {
