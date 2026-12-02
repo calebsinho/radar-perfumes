@@ -101,7 +101,6 @@
   h1{font-size:32px;font-weight:850}
   h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
   .reloj{background:linear-gradient(90deg,#15803d,#22c55e)}
-  .reloj.nuevo{background:#0f766e}
   .tab{border-color:#bbf7d0;font-weight:600}
   .tab.on{background:linear-gradient(90deg,var(--acc),var(--acc2));border-color:transparent}
   .sub.on{background:linear-gradient(90deg,var(--acc),var(--acc2));border-color:transparent}
@@ -115,15 +114,48 @@
   .off.super{background:linear-gradient(135deg,#166534,#22c55e)}
   .b.cuotas{background:#e0f2fe;color:#0369a1;font-weight:600}
   .b.envio{background:#dcfce7;color:#15803d;font-weight:600}
+
+  /* --- Íconos y animaciones --- */
+  .ic{display:inline-block;vertical-align:-3px;margin-right:6px;transition:transform .25s cubic-bezier(.34,1.56,.64,1)}
+  .b .ic{margin-right:4px;vertical-align:-2px}
+  .tab,.sub,.btn,.hist-btn,.mas,.estrella,.linkbtn{transition:transform .2s cubic-bezier(.34,1.56,.64,1),box-shadow .2s,background .2s,color .2s}
+  .tab,.sub,.btn,.hist-btn,.mas{position:relative;overflow:hidden}
+  .estrella{overflow:hidden}
+  .tab:hover,.sub:hover{transform:translateY(-2px) scale(1.07);box-shadow:0 6px 14px rgba(21,128,61,.22)}
+  .tab:hover .ic{transform:rotate(-12deg) scale(1.2)}
+  .btn:hover{transform:scale(1.03);box-shadow:0 6px 14px rgba(21,128,61,.35)}
+  .hist-btn:hover,.mas:hover{transform:scale(1.06)}
+  .estrella:hover{transform:scale(1.18) rotate(12deg)}
+  .tab:active,.sub:active,.btn:active,.hist-btn:active,.mas:active,.estrella:active{transform:scale(.92)}
+  .pop{animation:pop .4s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes pop{0%{transform:scale(1)}35%{transform:scale(.88)}70%{transform:scale(1.14)}100%{transform:scale(1)}}
+  .rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.6);transform:scale(0);animation:rip .65s ease-out;pointer-events:none}
+  .hist-btn .rip,.sub:not(.on) .rip,.mas .rip,.estrella .rip{background:rgba(34,197,94,.4)}
+  @keyframes rip{to{transform:scale(4.5);opacity:0}}
+  .card{animation:entra .45s ease backwards}
+  @keyframes entra{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  .img img{transition:transform .35s ease}
+  .card:hover .img img{transform:scale(1.07)}
+  .off{transition:transform .2s cubic-bezier(.34,1.56,.64,1)}
+  .card:hover .off{transform:scale(1.12) rotate(-3deg)}
+  .off.super{animation:brilla 2.2s ease-in-out infinite}
+  @keyframes brilla{0%,100%{box-shadow:0 2px 6px rgba(21,128,61,.4)}50%{box-shadow:0 0 0 5px rgba(34,197,94,.28),0 2px 10px rgba(21,128,61,.5)}}
+  .radar{display:inline-block;vertical-align:-5px;margin-right:8px}
+  .radar .onda{transform-origin:12px 12px;animation:onda 2.4s ease-out infinite}
+  .radar .onda.b2{animation-delay:1.2s}
+  @keyframes onda{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1);opacity:0}}
+  .radar .barrido{transform-origin:12px 12px;animation:giro 3s linear infinite}
+  @keyframes giro{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
   @media (max-width:640px){ .filtros{position:static} }  /* en el celu los filtros no tapan media pantalla */
 </style>
 </head>
 <body>
-<div class="reloj" id="reloj">⏱ Calculando próxima actualización…</div>
+<div class="reloj" id="reloj">Calculando próxima actualización…</div>
 <header>
-  <div><h1>Radar de <span>Ofertas</span></h1>
+  <div><h1><svg class="radar" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="1.6"><circle cx="12" cy="12" r="10" opacity=".35"/><circle cx="12" cy="12" r="5.5" opacity=".5"/><circle class="onda" cx="12" cy="12" r="10" stroke="#22c55e"/><circle class="onda b2" cx="12" cy="12" r="10" stroke="#22c55e"/><g class="barrido"><path d="M12 12L12 2" stroke="#22c55e" stroke-width="2" stroke-linecap="round"/></g><circle cx="12" cy="12" r="1.6" fill="#15803d" stroke="none"/></svg>Radar de <span>Ofertas</span></h1>
   <div class="meta" id="meta">Cargando…</div></div>
-  <button class="hist-btn" id="instalar" hidden>📲 Instalar app</button>
+  <button class="hist-btn" id="instalar" hidden><i data-ic="download"></i>Instalar app</button>
 </header>
 <nav class="tabs" id="tabs"></nav>
 
@@ -147,9 +179,9 @@
       <option value="100">100 ml</option><option value="150">Más de 100 ml</option><option value="set">Sets / estuches</option>
     </select>
     <select id="cambio">
-      <option value="">Cualquier cambio de precio</option><option value="baja">▼ Bajaron de precio</option><option value="sube">▲ Subieron de precio</option>
+      <option value="">Cualquier cambio de precio</option><option value="baja">Bajaron de precio</option><option value="sube">Subieron de precio</option>
     </select>
-    <label class="chk"><input type="checkbox" id="cuo"> 💳 Con cuotas</label>
+    <label class="chk"><input type="checkbox" id="cuo"> <i data-ic="card"></i>Con cuotas</label>
     <label class="chk"><input type="checkbox" id="real"> Solo promos reales</label>
     <label class="chk"><input type="checkbox" id="sosp" checked> Ocultar sospechosos</label>
     <details class="mas-filtros">
@@ -175,17 +207,42 @@
 <footer>
   Precios tomados automáticamente de las tiendas; pueden cambiar. "Promo real" = el precio está por debajo de lo que la tienda cobró
   en los últimos 30 días, no solo del precio tachado. Verificá siempre en la tienda antes de comprar.
-  <br><br><button class="linkbtn" id="verEstado">🛠 Estado de las tiendas</button>
+  <br><br><button class="linkbtn" id="verEstado"><i data-ic="tool"></i>Estado de las tiendas</button>
 </footer>
 
 <script>
 const $ = s => document.querySelector(s);
+const IC = {
+  top:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+  perfumes:'<path d="M12 2.7s6 6.1 6 10.8a6 6 0 0 1-12 0C6 8.8 12 2.7 12 2.7z"/>',
+  maquillaje:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v4M17 5h4M5 17v4M3 19h4"/>',
+  tecnologia:'<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/>',
+  electro:'<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>',
+  super:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+  ropa:'<path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"/>',
+  favs:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+  truck:'<path d="M10 17h4V5H2v12h3"/><path d="M14 8h4l4 4v5h-2"/><circle cx="7.5" cy="17.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+  down:'<polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/>',
+  up:'<polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/>',
+  alert:'<path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>',
+  chart:'<path d="M3 3v18h18"/><path d="M7 14l4-4 4 4 5-6"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><path d="M12 15V3"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+  refresh:'<path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/>',
+  share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/>',
+  msg:'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+  tool:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  spark:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>'
+};
+const icono = (n,t=18) => `<svg class="ic" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||""}</svg>`;
+document.querySelectorAll("[data-ic]").forEach(el=>{ el.outerHTML = icono(el.dataset.ic, +el.dataset.t||16); });
 const pesos = n => "$" + Math.round(n).toLocaleString("es-AR");
 const sinTildes = s => (s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
 const ALERTAS = {
-  descuento_muy_alto: "⚠ Descuento raro, revisá",
-  precio_lista_inflado: "⚠ Precio tachado inflado",
-  muy_por_debajo_de_otras_tiendas: "⚠ Muy por debajo del resto"
+  descuento_muy_alto: "Descuento raro, revisá",
+  precio_lista_inflado: "Precio tachado inflado",
+  muy_por_debajo_de_otras_tiendas: "Muy por debajo del resto"
 };
 let GENERADO = null, TERMINADO = null, NUEVO = false;
 let FAVS = {}; try{ FAVS = JSON.parse(localStorage.getItem("radar_favs")||"{}") || {}; }catch(e){}
@@ -286,23 +343,23 @@ function tarjeta(g){
   const badges = [];
   if(g.ofertas.some(x=>x.minimo_historico)) badges.push(`<span class="b ok">Mínimo de 30 días</span>`);
   if(p.descuento_real === null && p.descuento > 0) badges.push(`<span class="b">Sin historial aún</span>`);
-  (p.alertas||[]).forEach(a=>badges.push(`<span class="b warn">${ALERTAS[a]||a}</span>`));
-  if((p.cuotas||0)>=2) badges.unshift(`<span class="b cuotas">💳 ${p.cuotas} cuotas sin interés</span>`);
-  if(p.envio_gratis) badges.unshift(`<span class="b envio">🚚 Envío gratis</span>`);
+  (p.alertas||[]).forEach(a=>badges.push(`<span class="b warn">${icono("alert",13)}${ALERTAS[a]||a}</span>`));
+  if((p.cuotas||0)>=2) badges.unshift(`<span class="b cuotas">${icono("card",13)}${p.cuotas} cuotas sin interés</span>`);
+  if(p.envio_gratis) badges.unshift(`<span class="b envio">${icono("truck",13)}Envío gratis</span>`);
   const cc = cambioDe(p);
-  if(cc<0) badges.unshift(`<span class="b baja2">▼ Bajó ${Math.abs(pctCambio(p))}%</span>`);
-  if(cc>0) badges.unshift(`<span class="b sube2">▲ Subió ${pctCambio(p)}%</span>`);
+  if(cc<0) badges.unshift(`<span class="b baja2">${icono("down",13)}Bajó ${Math.abs(pctCambio(p))}%</span>`);
+  if(cc>0) badges.unshift(`<span class="b sube2">${icono("up",13)}Subió ${pctCambio(p)}%</span>`);
   const esSuper = p.oficial && p.descuento>=0.5 && !(p.alertas||[]).length;
-  if(esSuper) badges.unshift(`<span class="b super">🔥 SÚPER DESCUENTO · tienda oficial</span>`);
+  if(esSuper) badges.unshift(`<span class="b super">${icono("top",13)}SÚPER DESCUENTO · tienda oficial</span>`);
   const opciones = g.mls.length>1 ? `${g.mls.join(" / ")} ml` : (g.talles.length>1 ? `Talles ${esc(g.talles.slice(0,8).join(" · "))}${g.talles.length>8?"…":""}` : "");
   const fav = FAVS[g.key];
-  if(fav && p.precio < fav.precio*0.995) badges.unshift(`<span class="b ok">▼ Bajó ${pesos(fav.precio-p.precio)} desde que lo guardaste</span>`);
-  if(fav && p.precio > fav.precio*1.005) badges.unshift(`<span class="b warn">▲ Subió ${pesos(p.precio-fav.precio)} desde que lo guardaste</span>`);
+  if(fav && p.precio < fav.precio*0.995) badges.unshift(`<span class="b ok">${icono("down",13)}Bajó ${pesos(fav.precio-p.precio)} desde que lo guardaste</span>`);
+  if(fav && p.precio > fav.precio*1.005) badges.unshift(`<span class="b warn">${icono("up",13)}Subió ${pesos(p.precio-fav.precio)} desde que lo guardaste</span>`);
   const dondeTxt = g.tiendas.length>1 ? `en ${g.tiendas.length} tiendas` : `en ${esc(p.tienda_nombre)}`;
   return `<article class="card">
     <div class="img">${p.imagen?`<img loading="lazy" src="${esc(p.imagen)}" alt="">`:""}
       ${p.descuento>0.01?`<span class="off ${esSuper?"super":""}">-${Math.round(p.descuento*100)}%</span>`:""}
-      ${ACTUAL==="top"||ACTUAL==="favs"?`<span class="cat">${emojiDe(p.categoria)}</span>`:""}
+      ${ACTUAL==="top"||ACTUAL==="favs"?`<span class="cat">${icono(p.categoria,14)}</span>`:""}
       <button class="estrella ${fav?"on":""}" data-fav="${esc(g.key)}" title="Guardar en favoritos" aria-label="Favorito">${fav?"★":"☆"}</button></div>
     <div class="body">
       <div class="marca">${esc(p.marca)}</div>
@@ -314,7 +371,7 @@ function tarjeta(g){
       ${badges.length?`<div class="badges">${badges.join("")}</div>`:""}
       ${spark(p.historial)}
       <div class="fila-acc">
-        <button class="btn" data-g="${esc(g.key)}" style="border:none;cursor:pointer;font:inherit;font-weight:600">${g.mls.length>1?"Elegir ml":(g.talles.length>1?"Elegir talle":(varias?"Comparar":"📈 Historial"))}</button>
+        <button class="btn" data-g="${esc(g.key)}" style="border:none;cursor:pointer;font:inherit;font-weight:600">${g.mls.length>1?"Elegir ml":(g.talles.length>1?"Elegir talle":(varias?"Comparar":`${icono("chart",15)}Historial`))}</button>
         <a class="hist-btn" href="${esc(p.url)}" target="_blank" rel="noopener" title="Ir a la tienda">Tienda ↗</a>
       </div>
     </div></article>`;
@@ -340,7 +397,7 @@ async function abrirGrupo(key, sel){
         ...talles.map(t=>`<button class="sub ${t===sel?"on":""}" data-sel="${esc(t)}">${esc(t)}</button>`)].join("") : "";
   const series = visibles.filter(p=>(p.historial||[]).length).map(p=>({nombre:p.tienda_nombre+(modo==="talle"&&!sel&&p.variantes?.length?"":""), h:p.historial}));
   const filas = visibles.map((p,i)=>`<tr>
-      <td><a href="${esc(p.url)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600">${esc(p.tienda_nombre)}</a>${i===0&&visibles.length>1?' <span class="b ok">más barato</span>':""}${(p.cuotas||0)>=2?` <span class="b cuotas">💳 ${p.cuotas} cuotas</span>`:""}
+      <td><a href="${esc(p.url)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600">${esc(p.tienda_nombre)}</a>${i===0&&visibles.length>1?' <span class="b ok">más barato</span>':""}${(p.cuotas||0)>=2?` <span class="b cuotas">${icono("card",13)}${p.cuotas} cuotas</span>`:""}
         ${modo==="talle"&&!sel&&(p.variantes||[]).length?`<div style="font-size:11.5px;color:#6b6b6b">Talles: ${esc(ordenarTalles(p.variantes).join(" · "))}</div>`:""}</td>
       <td><b>${pesos(p.precio)}</b>${p.precio_lista>p.precio?`<div><s style="color:#6b6b6b;font-size:12px">${pesos(p.precio_lista)}</s> <span class="baja" style="font-size:12px">-${Math.round(p.descuento*100)}%</span></div>`:""}</td>
       <td>${pesos(p.minimo_60d ?? p.precio)}<div style="font-size:11.5px;color:#6b6b6b">${p.minimo_60d_fecha?fechaCorta(p.minimo_60d_fecha):""}</div></td>
@@ -361,8 +418,8 @@ async function abrirGrupo(key, sel){
     <h2>${esc(modo==="ml"?sinMl(base.nombre):base.nombre)}</h2>
     <div class="acciones">
       <button class="hist-btn" id="mFav">${FAVS[key]?"★ Guardado":"☆ Guardar"}</button>
-      <button class="hist-btn" id="mShare">📤 Compartir</button>
-      <a class="hist-btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${base.nombre} desde ${pesos(ofertas[0].precio)} en ${ofertas[0].tienda_nombre} 👉 ${linkDe(key)}`)}">💬 WhatsApp</a>
+      <button class="hist-btn" id="mShare">${icono("share",15)}Compartir</button>
+      <a class="hist-btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${base.nombre} desde ${pesos(ofertas[0].precio)} en ${ofertas[0].tienda_nombre} 👉 ${linkDe(key)}`)}">${icono("msg",15)}WhatsApp</a>
     </div>
     ${chips?`<div style="font-size:13px;color:#6b6b6b;margin:12px 0 6px">${modo==="ml"?"Elegí el tamaño":"Elegí tu talle"}</div><div class="subs" style="padding:0;flex-wrap:wrap;overflow:visible" id="chips">${chips}</div>`:""}
     ${visibles.length ? `
@@ -387,7 +444,7 @@ async function abrirGrupo(key, sel){
   $("#mShare").onclick = async () => {
     const url = linkDe(key), texto = `${base.nombre} desde ${pesos(ofertas[0].precio)} en ${ofertas[0].tienda_nombre}`;
     try{ if(navigator.share){ await navigator.share({title:"Radar de Ofertas", text:texto, url}); return; } }catch(e){ return; }
-    try{ await navigator.clipboard.writeText(url); $("#mShare").textContent = "✅ Link copiado"; }catch(e){ prompt("Copiá el link:", url); }
+    try{ await navigator.clipboard.writeText(url); $("#mShare").textContent = "Link copiado ✓"; }catch(e){ prompt("Copiá el link:", url); }
   };
   history.replaceState(null, "", "#" + key.split("|")[0] + "/" + encodeURIComponent(key));
   if(!$("#hist").open) $("#hist").showModal();
@@ -402,8 +459,8 @@ function spark(h){
 
 function pintarTabs(){
   const nf = Object.keys(FAVS).length;
-  const todas = [{id:"top",nombre:"Top ofertas",emoji:"🔥"}, ...(nf||ACTUAL==="favs"?[{id:"favs",nombre:"Favoritos",emoji:"⭐",productos:nf}]:[]), ...CATS];
-  $("#tabs").innerHTML = todas.map(c=>`<button class="tab ${c.id===ACTUAL?"on":""}" data-id="${esc(c.id)}">${c.emoji} ${esc(c.nombre)}${c.productos?`<small>${c.productos.toLocaleString("es-AR")}</small>`:""}</button>`).join("");
+  const todas = [{id:"top",nombre:"Top ofertas"}, ...(nf||ACTUAL==="favs"?[{id:"favs",nombre:"Favoritos",productos:nf}]:[]), ...CATS];
+  $("#tabs").innerHTML = todas.map(c=>`<button class="tab ${c.id===ACTUAL?"on":""}" data-id="${esc(c.id)}">${icono(c.id,17)}${esc(c.nombre)}${c.productos?`<small>${c.productos.toLocaleString("es-AR")}</small>`:""}</button>`).join("");
 }
 
 function pintarSubs(resumen){
@@ -519,7 +576,7 @@ $("#verEstado").addEventListener("click", async ()=>{
             <td>${t.productos.toLocaleString("es-AR")}</td><td>${est}</td></tr>`;
   }).join("");
   $("#histBody").innerHTML = `<button class="x" onclick="document.getElementById('hist').close()" aria-label="Cerrar">×</button>
-    <h2>🛠 Estado de las tiendas</h2>
+    <h2>${icono("tool",18)}Estado de las tiendas</h2>
     <p style="color:#6b6b6b;font-size:14px;margin:4px 0 0">Última vuelta: ${fechaLarga(j.generado)} · respondieron ${ok} de ${j.tiendas.length} tiendas.</p>
     <table><thead><tr><th>Tienda</th><th>Productos</th><th>Estado</th></tr></thead><tbody>${filas}</tbody></table>
     <p style="font-size:12.5px;color:#6b6b6b">"Caída" = la tienda bloqueó al robot o cambió su sitio. Se reintenta sola en cada vuelta.</p>`;
@@ -546,13 +603,13 @@ function proximaPublicacion(ahora){
 function tickReloj(){
   const ahora = Date.now(), el = $("#reloj");
   el.classList.toggle("nuevo", NUEVO);
-  if(NUEVO){ el.innerHTML = `✨ ¡Hay precios nuevos! <u>Tocá acá para verlos</u>`; return; }
+  if(NUEVO){ el.innerHTML = `${icono("spark",15)}¡Hay precios nuevos! <u>Tocá acá para verlos</u>`; return; }
   const ult = GENERADO ? ` <span>· última: ${hace(ahora-GENERADO)}</span>` : "";
   const p = proximaPublicacion(ahora);
-  if(ahora >= p){ el.innerHTML = `🔄 Actualizando precios… (GitHub a veces se demora unos minutos)${ult}`; return; }
+  if(ahora >= p){ el.innerHTML = `${icono("refresh",15)}Actualizando precios… (GitHub a veces se demora unos minutos)${ult}`; return; }
   const s = Math.round((p-ahora)/1000);
   const hora = new Date(p).toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit"});
-  el.innerHTML = `⏱ Próxima actualización en <b>${Math.floor(s/3600)}:${dos(Math.floor(s%3600/60))}:${dos(s%60)}</b> <span>(≈ ${hora})</span>${ult}`;
+  el.innerHTML = `${icono("clock",15)}Próxima actualización en <b>${Math.floor(s/3600)}:${dos(Math.floor(s%3600/60))}:${dos(s%60)}</b> <span>(≈ ${hora})</span>${ult}`;
 }
 async function chequearNuevos(){
   if(NUEVO || !GENERADO || document.hidden) return;
@@ -568,6 +625,15 @@ window.addEventListener("hashchange", async ()=>{ const {cat, key} = leerHash();
   if(cat && cat!==ACTUAL && valida(cat)) await abrir(cat);
   if(key) abrirGrupo(key); });
 
+// Animación al tocar: onda + "pop" sutil
+document.addEventListener("pointerdown", e=>{
+  const b = e.target.closest(".tab,.sub,.btn,.hist-btn,.mas,.estrella"); if(!b) return;
+  const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height);
+  const o = document.createElement("span"); o.className = "rip";
+  o.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;
+  b.appendChild(o); setTimeout(()=>o.remove(), 700);
+  b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+});
 // ---------- App instalable ----------
 if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 let PEDIDO = null;
@@ -578,7 +644,7 @@ if(esIOS && !enApp) $("#instalar").hidden = false;
 $("#instalar").addEventListener("click", async ()=>{
   if(PEDIDO){ PEDIDO.prompt(); await PEDIDO.userChoice; PEDIDO = null; $("#instalar").hidden = true; return; }
   $("#histBody").innerHTML = `<button class="x" onclick="document.getElementById('hist').close()" aria-label="Cerrar">×</button>
-    <h2>📲 Instalar en iPhone</h2><ol style="line-height:1.8"><li>Abrí esta página en <b>Safari</b></li>
+    <h2>${icono("download",18)}Instalar en iPhone</h2><ol style="line-height:1.8"><li>Abrí esta página en <b>Safari</b></li>
     <li>Tocá el botón <b>Compartir</b> (el cuadrado con la flecha ⬆)</li><li>Elegí <b>"Agregar a inicio"</b></li></ol>`;
   $("#hist").showModal();
 });
