@@ -30,9 +30,24 @@ def mililitros(nombre):
     return int(m.group(1)) if m else None
 
 
+# Mismo fabricante escrito distinto según la tienda ("Dsquared2" / "DSQUARED")
+ALIAS_MARCA = {
+    "dsquared2": "dsquared", "dsquared 2": "dsquared", "d squared": "dsquared", "d squared2": "dsquared",
+}
+
+
+def _sin_repetidos(tokens):
+    """Algunas tiendas anteponen la línea al nombre ("Red Wood Red Wood EDT"): se deja una sola vez."""
+    for k in range(len(tokens) // 2, 0, -1):
+        if tokens[:k] == tokens[k:2 * k]:
+            return tokens[:k] + tokens[2 * k:]
+    return tokens
+
+
 def clave(nombre, marca):
     n = _plano(nombre)
     m = _plano(marca).strip()
+    m = ALIAS_MARCA.get(m, m)
     ml = mililitros(nombre)
     conc = ""
     for patron, valor in CONCENTRACIONES:
@@ -43,7 +58,7 @@ def clave(nombre, marca):
     n = re.sub(r"\d{2,4}\s*(ml|mls|cc)\b", " ", n)
     if m:
         n = n.replace(m, " ")
-    tokens = [t for t in n.split() if t not in RUIDO and t not in m.split()]
+    tokens = _sin_repetidos([t for t in n.split() if t not in RUIDO and t not in m.split()])
     return f"{m}|{' '.join(tokens)}|{conc}|{ml or ''}"
 
 
