@@ -94,21 +94,25 @@
   .linkbtn{background:none;border:none;padding:0;font:inherit;color:var(--txt);text-decoration:underline;cursor:pointer}
   .acciones{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
   .acciones .hist-btn{text-decoration:none;display:inline-block}
+
   /* --- Diseño más llamativo --- */
-  :root{--acc:#e11d48;--acc2:#f97316;--bg:#fff7f0}
-  body{background:linear-gradient(180deg,#fff1e6 0,#fff7f0 260px,#fbfaf8 100%) fixed}
+  :root{--acc:#15803d;--acc2:#22c55e;--bg:#f2fbf4}
+  body{background:linear-gradient(180deg,#dcfce7 0,#f2fbf4 260px,#fbfdfb 100%) fixed}
   h1{font-size:32px;font-weight:850}
   h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
-  .reloj{background:linear-gradient(90deg,#e11d48,#f97316)}
-  .reloj.nuevo{background:var(--ok)}
-  .tab{border-color:#fed7aa;font-weight:600}
+  .reloj{background:linear-gradient(90deg,#15803d,#22c55e)}
+  .reloj.nuevo{background:#0f766e}
+  .tab{border-color:#bbf7d0;font-weight:600}
   .tab.on{background:linear-gradient(90deg,var(--acc),var(--acc2));border-color:transparent}
   .sub.on{background:linear-gradient(90deg,var(--acc),var(--acc2));border-color:transparent}
-  .card{border-color:#f3e3d6;box-shadow:0 2px 8px rgba(225,29,72,.06);transition:transform .15s,box-shadow .15s}
-  .card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(225,29,72,.16)}
-  .off{background:linear-gradient(135deg,var(--acc),var(--acc2));font-size:15px;padding:5px 10px;border-radius:10px;box-shadow:0 2px 6px rgba(225,29,72,.35)}
+  .card{border-color:#d9f0df;box-shadow:0 2px 8px rgba(21,128,61,.07);transition:transform .15s,box-shadow .15s}
+  .card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(21,128,61,.18)}
+  .off{background:linear-gradient(135deg,var(--acc),var(--acc2));font-size:15px;padding:5px 10px;border-radius:10px;box-shadow:0 2px 6px rgba(21,128,61,.4)}
   .precio{color:#111}
   .btn{background:linear-gradient(90deg,var(--acc),var(--acc2))}
+  .b.super{background:linear-gradient(90deg,#15803d,#22c55e);color:#fff;font-weight:700}
+  .b.baja2{background:#dcfce7;color:#15803d;font-weight:600} .b.sube2{background:#fee2e2;color:#b91c1c;font-weight:600}
+  .off.super{background:linear-gradient(135deg,#166534,#22c55e)}
   .b.cuotas{background:#e0f2fe;color:#0369a1;font-weight:600}
   .b.envio{background:#dcfce7;color:#15803d;font-weight:600}
   @media (max-width:640px){ .filtros{position:static} }  /* en el celu los filtros no tapan media pantalla */
@@ -138,6 +142,14 @@
       <option value="desc">Mayor descuento</option><option value="ahorro">Mayor ahorro en $</option>
       <option value="barato">Más barato</option><option value="caro">Más caro</option>
     </select>
+    <select id="tam" hidden>
+      <option value="">Cualquier tamaño</option><option value="30">30 ml o menos</option><option value="50">50 ml</option>
+      <option value="100">100 ml</option><option value="150">Más de 100 ml</option><option value="set">Sets / estuches</option>
+    </select>
+    <select id="cambio">
+      <option value="">Cualquier cambio de precio</option><option value="baja">▼ Bajaron de precio</option><option value="sube">▲ Subieron de precio</option>
+    </select>
+    <label class="chk"><input type="checkbox" id="cuo"> 💳 Con cuotas</label>
     <label class="chk"><input type="checkbox" id="real"> Solo promos reales</label>
     <label class="chk"><input type="checkbox" id="sosp" checked> Ocultar sospechosos</label>
     <details class="mas-filtros">
@@ -235,6 +247,10 @@ function modeloDe(p){
   return (m && n) ? `${p.categoria}|${m}|${n}|${c}` : `${p.categoria}|id|${p.id}`;
 }
 const orden = p => p.descuento_real ?? p.descuento;
+// Último cambio de precio de la tienda: -1 bajó, 1 subió, 0 sin cambios
+function cambioDe(p){ const h = p.historial||[]; if(h.length<2) return 0; const a=h[h.length-2][1], b=h[h.length-1][1]; return b<a?-1:(b>a?1:0); }
+function pctCambio(p){ const h = p.historial||[]; return h.length<2 ? 0 : Math.round((h[h.length-1][1]/h[h.length-2][1]-1)*100); }
+const esSet = p => /\b(set|kit|estuche|coffret|cofre|pack)\b/i.test(p.nombre||"");
 function ordenarTalles(arr){
   return [...arr].sort((a,b)=>{ const x=parseFloat(a.replace(",",".")), y=parseFloat(b.replace(",","."));
     return (isNaN(x)||isNaN(y)) ? a.localeCompare(b,"es",{numeric:true}) : x-y; });
@@ -273,6 +289,11 @@ function tarjeta(g){
   (p.alertas||[]).forEach(a=>badges.push(`<span class="b warn">${ALERTAS[a]||a}</span>`));
   if((p.cuotas||0)>=2) badges.unshift(`<span class="b cuotas">💳 ${p.cuotas} cuotas sin interés</span>`);
   if(p.envio_gratis) badges.unshift(`<span class="b envio">🚚 Envío gratis</span>`);
+  const cc = cambioDe(p);
+  if(cc<0) badges.unshift(`<span class="b baja2">▼ Bajó ${Math.abs(pctCambio(p))}%</span>`);
+  if(cc>0) badges.unshift(`<span class="b sube2">▲ Subió ${pctCambio(p)}%</span>`);
+  const esSuper = p.oficial && p.descuento>=0.5 && !(p.alertas||[]).length;
+  if(esSuper) badges.unshift(`<span class="b super">🔥 SÚPER DESCUENTO · tienda oficial</span>`);
   const opciones = g.mls.length>1 ? `${g.mls.join(" / ")} ml` : (g.talles.length>1 ? `Talles ${esc(g.talles.slice(0,8).join(" · "))}${g.talles.length>8?"…":""}` : "");
   const fav = FAVS[g.key];
   if(fav && p.precio < fav.precio*0.995) badges.unshift(`<span class="b ok">▼ Bajó ${pesos(fav.precio-p.precio)} desde que lo guardaste</span>`);
@@ -280,7 +301,7 @@ function tarjeta(g){
   const dondeTxt = g.tiendas.length>1 ? `en ${g.tiendas.length} tiendas` : `en ${esc(p.tienda_nombre)}`;
   return `<article class="card">
     <div class="img">${p.imagen?`<img loading="lazy" src="${esc(p.imagen)}" alt="">`:""}
-      ${p.descuento>0.01?`<span class="off">-${Math.round(p.descuento*100)}%</span>`:""}
+      ${p.descuento>0.01?`<span class="off ${esSuper?"super":""}">-${Math.round(p.descuento*100)}%</span>`:""}
       ${ACTUAL==="top"||ACTUAL==="favs"?`<span class="cat">${emojiDe(p.categoria)}</span>`:""}
       <button class="estrella ${fav?"on":""}" data-fav="${esc(g.key)}" title="Guardar en favoritos" aria-label="Favorito">${fav?"★":"☆"}</button></div>
     <div class="body">
@@ -400,7 +421,7 @@ function llenarSelects(){
 
 async function abrir(id){
   ACTUAL = id; SUB = ""; location.hash = id; pintarTabs();
-  $("#tienda").value = ""; $("#marca").value = "";   // tienda/marca son de cada sección
+  $("#tienda").value = ""; $("#marca").value = ""; $("#tam").value = ""; $("#tam").hidden = id!=="perfumes";   // tienda/marca/tamaño son de cada sección
   $("#grid").innerHTML = `<div class="vacio">Cargando…</div>`; $("#mas").hidden = true;
   if(id==="favs") return abrirFavs();
   try{
@@ -434,7 +455,7 @@ function filtrar(){
   const num = id => { const v = parseFloat($(id).value); return isNaN(v) ? null : v; };
   const dmin = Math.max(+$("#desc").value, (num("#dminp")||0)/100);
   const ahmin = num("#ahmin"), pmin = num("#pmin"), pmax = num("#pmax");
-  const real = $("#real").checked, sosp = $("#sosp").checked;
+  const real = $("#real").checked, sosp = $("#sosp").checked, cuo = $("#cuo").checked, cambio = $("#cambio").value, tam = $("#tam").value;
   const ofertas = DATA.filter(p=>{
     if(SUB && p.subcategoria!==SUB) return false;
     if(t && !sinTildes(p.tienda_nombre).includes(t)) return false;
@@ -445,6 +466,11 @@ function filtrar(){
     if(ahmin!==null && (p.precio_lista||p.precio) - p.precio < ahmin) return false;
     if(p.descuento < dmin) return false;
     if(real && !(p.descuento_real>0.05)) return false;
+    if(cuo && !(p.cuotas>=2)) return false;
+    if(cambio && cambioDe(p) !== (cambio==="baja"?-1:1)) return false;
+    if(tam){ const ml=p.ml;
+      if(tam==="set"){ if(!esSet(p)) return false; }
+      else if(!ml || (tam==="30"&&ml>40) || (tam==="50"&&(ml<41||ml>75)) || (tam==="100"&&(ml<76||ml>125)) || (tam==="150"&&ml<=125)) return false; }
     if(sosp && p.alertas.some(a=>a!=="precio_lista_inflado")) return false;  // el tachado inflado se muestra con su aviso
     if(q && !p._txt.includes(q)) return false;
     return true;
@@ -467,10 +493,10 @@ function pintar(){
 
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab"); if(b) abrir(b.dataset.id)});
 $("#subs").addEventListener("click",e=>{const b=e.target.closest(".sub"); if(b){SUB=b.dataset.id; pintarSubs(CACHE[ACTUAL].resumen); filtrar();}});
-["#q","#tienda","#marca","#desc","#orden","#real","#sosp","#dminp","#ahmin","#pmin","#pmax"].forEach(s=>$(s).addEventListener("input",filtrar));
+["#q","#tienda","#marca","#desc","#orden","#real","#sosp","#cuo","#cambio","#tam","#dminp","#ahmin","#pmin","#pmax"].forEach(s=>$(s).addEventListener("input",filtrar));
 $("#limpiar").addEventListener("click",()=>{
   ["#q","#tienda","#marca","#dminp","#ahmin","#pmin","#pmax"].forEach(s=>$(s).value="");
-  $("#desc").value="0"; $("#real").checked=false; filtrar();
+  $("#desc").value="0"; $("#real").checked=false; $("#cuo").checked=false; $("#cambio").value=""; $("#tam").value=""; filtrar();
 });
 $("#mas").addEventListener("click",pintar);
 $("#grid").addEventListener("click",e=>{
