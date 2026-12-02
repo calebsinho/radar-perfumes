@@ -6,7 +6,7 @@
    "nombre": "Perfumes",
    "emoji": "🌸",
    "tiendas": ["farmacity", "simplicity", "juleriaque", "rouge", "beauty24", "pigmento", "provinciacompras", "farmaonline", "getthelook"],
-   "terminos": ["perfume", "eau de parfum", "eau de toilette", "fragancia"],
+   "terminos": ["perfume", "eau de parfum", "eau de toilette", "fragancia", "edt", "edp", "parfum", "colonia", "eau de cologne", "pour femme", "pour homme", "for men", "for women", "hombre", "mujer", "unisex", "intense", "elixir", "set perfume", "miniatura perfume", "dior", "chanel", "paco rabanne", "carolina herrera", "lacoste", "hugo boss", "calvin klein", "armani", "versace", "dolce gabbana", "yves saint laurent", "jean paul gaultier", "givenchy", "lancome", "azzaro", "bvlgari", "burberry", "prada", "tom ford", "montblanc", "issey miyake", "cacharel", "mugler", "narciso rodriguez", "antonio banderas", "dsquared2", "ariana grande", "lattafa", "afnan", "armaf", "nautica", "kenzo", "davidoff", "jimmy choo", "guess", "nina ricci", "ralph lauren", "tommy hilfiger", "rochas", "victorinox"],
    "comparar_por_ml": true,
    "filtro": {
     "incluir": ["fragan", "perfum", "eau de", "edp", "edt", "parfum", "colonia", "body splash"],
