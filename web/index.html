@@ -32,6 +32,12 @@
   .sub small{opacity:.75}
   input,select{font:inherit;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#fff}
   input[type=search]{flex:1;min-width:200px}
+  #tienda,#marca{flex:0 1 170px;min-width:130px}
+  details.mas-filtros{flex-basis:100%}
+  details.mas-filtros summary{cursor:pointer;font-size:14px;color:var(--sub)}
+  details.mas-filtros .num{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin-top:8px}
+  details.mas-filtros label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--sub)}
+  details.mas-filtros input[type=number]{width:140px}
   label.chk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--sub)}
   main{max-width:1240px;margin:auto;padding:18px 20px 60px}
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px}
@@ -103,8 +109,10 @@
 <div class="filtros">
   <div class="in">
     <input type="search" id="q" placeholder="Buscá un producto o marca">
-    <select id="tienda"><option value="">Todas las tiendas</option></select>
-    <select id="marca"><option value="">Todas las marcas</option></select>
+    <input type="search" id="tienda" list="dl-tiendas" placeholder="Tienda (ej: Rouge)" autocomplete="off">
+    <datalist id="dl-tiendas"></datalist>
+    <input type="search" id="marca" list="dl-marcas" placeholder="Marca (ej: Nike)" autocomplete="off">
+    <datalist id="dl-marcas"></datalist>
     <select id="desc">
       <option value="0">Cualquier descuento</option><option value="0.2">20% OFF o más</option>
       <option value="0.3">30% OFF o más</option><option value="0.5">50% OFF o más</option>
@@ -115,6 +123,16 @@
     </select>
     <label class="chk"><input type="checkbox" id="real"> Solo promos reales</label>
     <label class="chk"><input type="checkbox" id="sosp" checked> Ocultar sospechosos</label>
+    <details class="mas-filtros">
+      <summary>Más filtros</summary>
+      <div class="num">
+        <label>Descuento mín. (%) <input type="number" id="dminp" min="0" max="99" inputmode="numeric" placeholder="ej: 40"></label>
+        <label>Ahorro mín. ($) <input type="number" id="ahmin" min="0" inputmode="numeric" placeholder="ej: 20000"></label>
+        <label>Precio mín. ($) <input type="number" id="pmin" min="0" inputmode="numeric" placeholder="ej: 100"></label>
+        <label>Precio máx. ($) <input type="number" id="pmax" min="0" inputmode="numeric" placeholder="ej: 100000"></label>
+        <button type="button" class="linkbtn" id="limpiar">Limpiar filtros</button>
+      </div>
+    </details>
   </div>
   <div class="subs" id="subs"></div>
 </div>
@@ -356,13 +374,14 @@ function pintarSubs(resumen){
 
 function llenarSelects(){
   const tiendas = [...new Set(DATA.map(p=>p.tienda_nombre))].sort((a,b)=>a.localeCompare(b));
-  $("#tienda").innerHTML = `<option value="">Todas las tiendas</option>` + tiendas.map(t=>`<option>${esc(t)}</option>`).join("");
+  $("#dl-tiendas").innerHTML = tiendas.map(t=>`<option value="${esc(t)}">`).join("");
   const marcas = [...new Set(DATA.map(p=>p.marca).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
-  $("#marca").innerHTML = `<option value="">Todas las marcas</option>` + marcas.map(m=>`<option>${esc(m)}</option>`).join("");
+  $("#dl-marcas").innerHTML = marcas.map(m=>`<option value="${esc(m)}">`).join("");
 }
 
 async function abrir(id){
   ACTUAL = id; SUB = ""; location.hash = id; pintarTabs();
+  $("#tienda").value = ""; $("#marca").value = "";   // tienda/marca son de cada sección
   $("#grid").innerHTML = `<div class="vacio">Cargando…</div>`; $("#mas").hidden = true;
   if(id==="favs") return abrirFavs();
   try{
@@ -392,13 +411,19 @@ async function abrirFavs(){
 
 function filtrar(){
   const q = sinTildes($("#q").value).trim();
-  const t = $("#tienda").value, m = $("#marca").value, dmin = +$("#desc").value;
+  const t = sinTildes($("#tienda").value).trim(), m = sinTildes($("#marca").value).trim();
+  const num = id => { const v = parseFloat($(id).value); return isNaN(v) ? null : v; };
+  const dmin = Math.max(+$("#desc").value, (num("#dminp")||0)/100);
+  const ahmin = num("#ahmin"), pmin = num("#pmin"), pmax = num("#pmax");
   const real = $("#real").checked, sosp = $("#sosp").checked;
   const ofertas = DATA.filter(p=>{
     if(SUB && p.subcategoria!==SUB) return false;
-    if(t && p.tienda_nombre!==t) return false;
-    if(m && p.marca!==m) return false;
+    if(t && !sinTildes(p.tienda_nombre).includes(t)) return false;
+    if(m && !sinTildes(p.marca).includes(m)) return false;
     if(ACTUAL==="favs") return !q || p._txt.includes(q);   // en favoritos se ve todo lo guardado
+    if(pmin!==null && p.precio < pmin) return false;
+    if(pmax!==null && p.precio > pmax) return false;
+    if(ahmin!==null && (p.precio_lista||p.precio) - p.precio < ahmin) return false;
     if(p.descuento < dmin) return false;
     if(real && !(p.descuento_real>0.05)) return false;
     if(sosp && p.alertas.some(a=>a!=="precio_lista_inflado")) return false;  // el tachado inflado se muestra con su aviso
@@ -423,7 +448,11 @@ function pintar(){
 
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab"); if(b) abrir(b.dataset.id)});
 $("#subs").addEventListener("click",e=>{const b=e.target.closest(".sub"); if(b){SUB=b.dataset.id; pintarSubs(CACHE[ACTUAL].resumen); filtrar();}});
-["#q","#tienda","#marca","#desc","#orden","#real","#sosp"].forEach(s=>$(s).addEventListener("input",filtrar));
+["#q","#tienda","#marca","#desc","#orden","#real","#sosp","#dminp","#ahmin","#pmin","#pmax"].forEach(s=>$(s).addEventListener("input",filtrar));
+$("#limpiar").addEventListener("click",()=>{
+  ["#q","#tienda","#marca","#dminp","#ahmin","#pmin","#pmax"].forEach(s=>$(s).value="");
+  $("#desc").value="0"; $("#real").checked=false; filtrar();
+});
 $("#mas").addEventListener("click",pintar);
 $("#grid").addEventListener("click",e=>{
   const f = e.target.closest("[data-fav]");
