@@ -94,6 +94,23 @@
   .linkbtn{background:none;border:none;padding:0;font:inherit;color:var(--txt);text-decoration:underline;cursor:pointer}
   .acciones{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
   .acciones .hist-btn{text-decoration:none;display:inline-block}
+  /* --- Diseño más llamativo --- */
+  :root{--acc:#e11d48;--acc2:#f97316;--bg:#fff7f0}
+  body{background:linear-gradient(180deg,#fff1e6 0,#fff7f0 260px,#fbfaf8 100%) fixed}
+  h1{font-size:32px;font-weight:850}
+  h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .reloj{background:linear-gradient(90deg,#e11d48,#f97316)}
+  .reloj.nuevo{background:var(--ok)}
+  .tab{border-color:#fed7aa;font-weight:600}
+  .tab.on{background:linear-gradient(90deg,var(--acc),var(--acc2));border-color:transparent}
+  .sub.on{background:linear-gradient(90deg,var(--acc),var(--acc2));border-color:transparent}
+  .card{border-color:#f3e3d6;box-shadow:0 2px 8px rgba(225,29,72,.06);transition:transform .15s,box-shadow .15s}
+  .card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(225,29,72,.16)}
+  .off{background:linear-gradient(135deg,var(--acc),var(--acc2));font-size:15px;padding:5px 10px;border-radius:10px;box-shadow:0 2px 6px rgba(225,29,72,.35)}
+  .precio{color:#111}
+  .btn{background:linear-gradient(90deg,var(--acc),var(--acc2))}
+  .b.cuotas{background:#e0f2fe;color:#0369a1;font-weight:600}
+  .b.envio{background:#dcfce7;color:#15803d;font-weight:600}
   @media (max-width:640px){ .filtros{position:static} }  /* en el celu los filtros no tapan media pantalla */
 </style>
 </head>
@@ -254,6 +271,8 @@ function tarjeta(g){
   if(g.ofertas.some(x=>x.minimo_historico)) badges.push(`<span class="b ok">Mínimo de 30 días</span>`);
   if(p.descuento_real === null && p.descuento > 0) badges.push(`<span class="b">Sin historial aún</span>`);
   (p.alertas||[]).forEach(a=>badges.push(`<span class="b warn">${ALERTAS[a]||a}</span>`));
+  if((p.cuotas||0)>=2) badges.unshift(`<span class="b cuotas">💳 ${p.cuotas} cuotas sin interés</span>`);
+  if(p.envio_gratis) badges.unshift(`<span class="b envio">🚚 Envío gratis</span>`);
   const opciones = g.mls.length>1 ? `${g.mls.join(" / ")} ml` : (g.talles.length>1 ? `Talles ${esc(g.talles.slice(0,8).join(" · "))}${g.talles.length>8?"…":""}` : "");
   const fav = FAVS[g.key];
   if(fav && p.precio < fav.precio*0.995) badges.unshift(`<span class="b ok">▼ Bajó ${pesos(fav.precio-p.precio)} desde que lo guardaste</span>`);
@@ -300,7 +319,7 @@ async function abrirGrupo(key, sel){
         ...talles.map(t=>`<button class="sub ${t===sel?"on":""}" data-sel="${esc(t)}">${esc(t)}</button>`)].join("") : "";
   const series = visibles.filter(p=>(p.historial||[]).length).map(p=>({nombre:p.tienda_nombre+(modo==="talle"&&!sel&&p.variantes?.length?"":""), h:p.historial}));
   const filas = visibles.map((p,i)=>`<tr>
-      <td><a href="${esc(p.url)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600">${esc(p.tienda_nombre)}</a>${i===0&&visibles.length>1?' <span class="b ok">más barato</span>':""}
+      <td><a href="${esc(p.url)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600">${esc(p.tienda_nombre)}</a>${i===0&&visibles.length>1?' <span class="b ok">más barato</span>':""}${(p.cuotas||0)>=2?` <span class="b cuotas">💳 ${p.cuotas} cuotas</span>`:""}
         ${modo==="talle"&&!sel&&(p.variantes||[]).length?`<div style="font-size:11.5px;color:#6b6b6b">Talles: ${esc(ordenarTalles(p.variantes).join(" · "))}</div>`:""}</td>
       <td><b>${pesos(p.precio)}</b>${p.precio_lista>p.precio?`<div><s style="color:#6b6b6b;font-size:12px">${pesos(p.precio_lista)}</s> <span class="baja" style="font-size:12px">-${Math.round(p.descuento*100)}%</span></div>`:""}</td>
       <td>${pesos(p.minimo_60d ?? p.precio)}<div style="font-size:11.5px;color:#6b6b6b">${p.minimo_60d_fecha?fechaCorta(p.minimo_60d_fecha):""}</div></td>
