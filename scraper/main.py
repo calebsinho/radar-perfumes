@@ -112,7 +112,7 @@ def _cambios(hist):
     return out[-40:]
 
 
-def _analizar_producto(con, f, nombres):
+def _analizar_producto(con, f, nombres, oficiales=frozenset()):
     hist60 = db.historial(con, f["id"], dias=60)
     if not hist60:
         return None
@@ -126,7 +126,9 @@ def _analizar_producto(con, f, nombres):
     desc_real = round(1 - precio / habitual, 3) if habitual and habitual > precio else (0.0 if habitual else None)
 
     alertas = []
-    if desc_lista >= DESCUENTO_SOSPECHOSO:
+    oficial = f["tienda"] in oficiales
+    # Tienda oficial/verificada con descuento enorme: es una oferta, no un error → "súper descuento" en vez de alerta
+    if desc_lista >= DESCUENTO_SOSPECHOSO and not oficial:
         alertas.append("descuento_muy_alto")
     if habitual and lista > max(precios) * 1.15 and desc_lista > 0.1:
         alertas.append("precio_lista_inflado")
@@ -143,7 +145,7 @@ def _analizar_producto(con, f, nombres):
         "minimo_historico": len(precios) >= MIN_PUNTOS_HISTORIAL and precio <= min(precios),
         "historial": _cambios(hist60),
         "desde": hist60[0]["fecha"], "minimo_60d": minimo["precio"], "minimo_60d_fecha": minimo["fecha"],
-        "alertas": alertas,
+        "alertas": alertas, "oficial": oficial,
     }
 
 
@@ -163,7 +165,7 @@ def _comparar_tiendas(salida, por_ml):
                 [{"tienda": x["tienda_nombre"], "precio": x["precio"], "url": x["url"]} for x in grupo if x["tienda"] != p["tienda"]],
                 key=lambda x: x["precio"])[:4]
             p["es_el_mas_barato"] = p["precio"] == mas_barato
-            if len(grupo) >= 3 and p["precio"] < mediana * 0.35:
+            if len(grupo) >= 3 and p["precio"] < mediana * 0.35 and not p.get("oficial"):
                 p["alertas"].append("muy_por_debajo_de_otras_tiendas")
 
 
@@ -173,6 +175,7 @@ def _orden(p):
 
 def analizar(con, vistos, tiendas, cats, fecha, resumen):
     nombres = {k: t["nombre"] for k, t in tiendas.items()}
+    oficiales = frozenset(k for k, t in tiendas.items() if t.get("verificada"))
     destino = RAIZ / "web" / "data"
     destino.mkdir(parents=True, exist_ok=True)
     indice, top, todas = [], [], []
@@ -186,7 +189,7 @@ def analizar(con, vistos, tiendas, cats, fecha, resumen):
             if viejo.exists():
                 indice.append(json.loads(viejo.read_text(encoding="utf-8"))["resumen"])
             continue
-        salida = [x for x in (_analizar_producto(con, f, nombres) for f in filas) if x]
+        salida = [x for x in (_analizar_producto(con, f, nombres, oficiales) for f in filas) if x]
         _comparar_tiendas(salida, cat.get("comparar_por_ml", False))
         salida.sort(key=_orden, reverse=True)
 
