@@ -19,6 +19,15 @@ def _oferta(item):
     return mejor
 
 
+def _cuotas(of):
+    """Máxima cantidad de cuotas SIN interés (0 si no informa o todas llevan interés)."""
+    mejor = 0
+    for c in of.get("Installments") or []:
+        if not c.get("InterestRate") and (c.get("NumberOfInstallments") or 0) > mejor:
+            mejor = c["NumberOfInstallments"]
+    return mejor if mejor >= 2 else 0
+
+
 def _imagen(item):
     imgs = item.get("images") or []
     return imgs[0].get("imageUrl", "") if imgs else ""
@@ -37,6 +46,7 @@ def _producto(tienda, p, item, of, nombre, variantes=None):
         "disponible": bool(of.get("IsAvailable", of.get("AvailableQuantity", 0) > 0)),
         "categorias": " ".join(p.get("categories", [])),
         "variantes": variantes or [],
+        "cuotas": _cuotas(of),
         # VTEX informa unidades disponibles (algunas tiendas lo topean en 99999 = "mucho stock")
         "stock": int(of["AvailableQuantity"]) if of.get("AvailableQuantity") is not None else None,
     }

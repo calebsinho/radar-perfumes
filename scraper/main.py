@@ -136,7 +136,7 @@ def _analizar_producto(con, f, nombres):
         "categoria": f["categoria"], "subcategoria": f["subcategoria"],
         "nombre": f["nombre"], "marca": f["marca"], "url": f["url"], "imagen": f["imagen"],
         "ml": f["ml"], "clave": f["clave"], "variantes": json.loads(f["variantes"] or "[]"),
-        "stock": f.get("stock"),
+        "stock": f.get("stock"), "cuotas": f.get("cuotas") or 0, "envio_gratis": bool(f.get("envio_gratis")),
         "precio": precio, "precio_lista": lista,
         "descuento": desc_lista, "descuento_real": desc_real,
         "minimo_30d": min(precios), "puntos_historial": len(precios),
