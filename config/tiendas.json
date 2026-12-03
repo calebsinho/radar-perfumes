@@ -10,6 +10,10 @@
 
     {"id": "farmaonline", "nombre": "Farmaonline",  "plataforma": "vtex", "url": "https://www.farmaonline.com", "verificada": true},
     {"id": "getthelook",  "nombre": "Get The Look", "plataforma": "vtex", "url": "https://www.getthelook.com.ar", "verificada": true},
+    {"id": "farmalife",   "nombre": "Farmalife",    "plataforma": "vtex", "url": "https://www.farmalife.com.ar", "verificada": true},
+    {"id": "lucatmi",     "nombre": "Lucatmi",      "plataforma": "shopify", "url": "https://www.lucatmi.com.ar", "verificada": true},
+    {"id": "ruizyroca",   "nombre": "Ruiz y Roca",  "plataforma": "tiendanube_busqueda", "url": "https://www.ruizyroca.com.ar", "max_paginas": 20, "verificada": false,
+     "_nota": "Tiendanube; no pude probar el buscador desde acá, si falla se saltea sola"},
 
     {"id": "jumbo",       "nombre": "Jumbo",        "plataforma": "vtex", "url": "https://www.jumbo.com.ar", "sin_tachado": true, "verificada": true},
     {"id": "disco",       "nombre": "Disco",        "plataforma": "vtex", "url": "https://www.disco.com.ar", "sin_tachado": true, "verificada": true},
