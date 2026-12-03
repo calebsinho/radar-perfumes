@@ -1,6 +1,11 @@
-import sys, pathlib
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 from scraper.normalizar import clave
+
+
+def test_mismo_perfume_distinto_nombre_y_marca():
+    # Juleriaque repite la línea ("Red Wood Red Wood") y escribe la marca "DSQUARED"; Beauty24 dice "Pour Femme" y "Dsquared2"
+    a = clave("Red Wood Red Wood EDT 50 ml", "DSQUARED")
+    b = clave("Red Wood Pour Femme EDT 50 ml", "Dsquared2")
+    assert a == b == "dsquared|red wood|edt|50"
 
 
 def test_no_rompe_claves_normales():

@@ -62,24 +62,50 @@ def clave(nombre, marca):
     return f"{m}|{' '.join(tokens)}|{conc}|{ml or ''}"
 
 
-def _coincide(palabra, texto):
-    """Palabras cortas (<=4 letras) tienen que ser palabra completa ("top" no matchea "Topper");
-    las largas alcanzan con el comienzo ("femenin" matchea "femenina")."""
-    p = _plano(palabra).strip()
+def _buscar(palabra, texto):
+    """Busca una palabra/frase en el texto y devuelve el match (o None).
+    - termina en "$": palabra completa, con plural opcional ("tablet$" matchea "tablets" pero no "tableta")
+    - hasta 4 letras: palabra completa ("top" no matchea "Topper")
+    - más largas: alcanza con el comienzo ("femenin" matchea "femenina")"""
+    exacta = palabra.strip().endswith("$")
+    p = _plano(palabra.strip().rstrip("$")).strip()
     if not p:
-        return False
-    fin = r"\b" if len(p) <= 4 else ""
-    return re.search(r"\b" + re.escape(p) + fin, texto) is not None
+        return None
+    if exacta:
+        patron = r"\b" + re.escape(p) + r"(s|es)?\b"
+    else:
+        patron = r"\b" + re.escape(p) + (r"\b" if len(p) <= 4 else "")
+    return re.search(patron, texto)
+
+
+def _coincide(palabra, texto):
+    return _buscar(palabra, texto) is not None
 
 
 def subcategoria(prod, subcats):
+    """Elige la subcategoría cuya palabra aparece PRIMERO en el nombre (el tipo de producto va al principio:
+    "Mochila porta notebook" es una mochila, "Mini PC ... SSD" es una PC). Si el nombre no alcanza,
+    se prueba con las categorías de la tienda. Empate: gana la que está primero en la lista."""
     if not subcats:
         return None
-    texto = " " + _plano(f"{prod.get('nombre', '')} {prod.get('categorias', '')}") + " "
-    for sc in subcats:
-        if not sc["palabras"] or any(_coincide(w, texto) for w in sc["palabras"]):
-            return sc["id"]
+    for campo in ("nombre", "categorias"):
+        texto = " " + _plano(prod.get(campo, "") or "") + " "
+        mejor = None
+        for orden, sc in enumerate(subcats):
+            for w in sc["palabras"]:
+                m = _buscar(w, texto)
+                if m and (mejor is None or (m.start(), orden) < mejor[0]):
+                    mejor = ((m.start(), orden), sc["id"])
+        if mejor:
+            return mejor[1]
     return subcats[-1]["id"]
+
+
+def _esta(termino, texto):
+    """Filtros: texto suelto = contiene (como siempre); con "$" al final = palabra completa."""
+    if termino.strip().endswith("$"):
+        return _buscar(termino, texto) is not None
+    return _plano(termino).strip() in texto
 
 
 def pasa_filtro(prod, filtro):
@@ -89,8 +115,8 @@ def pasa_filtro(prod, filtro):
             _plano(x).strip() in cats_tienda for x in filtro["categoria_tienda"]):
         return False
     texto = _plano(f"{prod.get('nombre', '')} {prod.get('categorias', '')}")
-    if any(_plano(x).strip() in texto for x in filtro.get("excluir", [])):
+    if any(_esta(x, texto) for x in filtro.get("excluir", [])):
         return False
     if not filtro.get("incluir"):
         return True   # categoría sin lista de "incluir" (ej. supermercado): vale todo lo que no esté excluido
-    return any(_plano(x).strip() in texto for x in filtro["incluir"])
+    return any(_esta(x, texto) for x in filtro["incluir"])
