@@ -41,6 +41,8 @@
     {"id": "gezatek",     "nombre": "Gezatek",      "plataforma": "gezatek", "url": "https://gezatek.com.ar", "descuento_fijo": 0.12, "verificada": true},
     {"id": "fravega",     "nombre": "Frávega",      "plataforma": "vtex", "url": "https://www.fravega.com", "verificada": true},
     {"id": "casadelaudio","nombre": "Casa del Audio","plataforma": "magento", "url": "https://casadelaudio.com", "max_paginas": 6, "descuento_fijo": 0.08, "verificada": true},
+    {"id": "hp",          "nombre": "HP Argentina","plataforma": "magento", "url": "https://www.hp.com/ar-es/shop", "marca": "HP", "max_paginas": 6, "verificada": false,
+     "_nota": "Nueva: sin probar contra el sitio real. Si muestra precios sin impuestos nacionales, revisar."},
     {"id": "rodo",        "nombre": "Rodo",         "plataforma": "magento", "url": "https://www.rodo.com.ar", "max_paginas": 6, "verificada": true},
     {"id": "integrados",  "nombre": "Integrados Argentinos", "plataforma": "tiendanube_busqueda", "url": "https://www.integradosargentinos.com",
      "precio_transferencia": true, "descuento_fijo": 0.25, "max_paginas": 6, "verificada": true},
