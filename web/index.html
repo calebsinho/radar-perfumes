@@ -258,7 +258,7 @@
 <footer>
   Precios tomados automáticamente de las tiendas; pueden cambiar. "Promo real" = el precio está por debajo de lo que la tienda cobró
   en los últimos 30 días, no solo del precio tachado. Verificá siempre en la tienda antes de comprar.
-  <br><br><button class="linkbtn" id="verEstado"><i data-ic="tool"></i>Estado de las tiendas</button>
+  <br><br><a href="marcas/" style="color:inherit">Marcas y precios</a> · <button class="linkbtn" id="verEstado"><i data-ic="tool"></i>Estado de las tiendas</button>
 </footer>
 
 <script>
@@ -284,6 +284,8 @@ const IC = {
   share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/>',
   msg:'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
   tool:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  bajaron:'<polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/>',
+  aliadas:'<path d="M3 9l1-5h16l1 5"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/>',
   exterior:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z"/>',
   spark:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>'
 };
@@ -411,7 +413,7 @@ function tarjeta(g){
   return `<article class="card">
     <div class="img">${p.imagen?`<img loading="lazy" src="${esc(p.imagen)}" alt="">`:""}
       ${p.descuento>0.01?`<span class="off ${esSuper?"super":""}">-${Math.round(p.descuento*100)}%</span>`:""}
-      ${ACTUAL==="top"||ACTUAL==="favs"?`<span class="cat">${icono(p.categoria,14)}</span>`:""}
+      ${ACTUAL==="top"||ACTUAL==="bajaron"||ACTUAL==="favs"?`<span class="cat">${icono(p.categoria,14)}</span>`:""}
       <button class="estrella ${fav?"on":""}" data-fav="${esc(g.key)}" title="Guardar en favoritos" aria-label="Favorito">${fav?"★":"☆"}</button></div>
     <div class="body">
       <div class="marca">${esc(p.marca)}</div>
@@ -511,7 +513,7 @@ function spark(h){
 
 function pintarTabs(){
   const nf = Object.keys(FAVS).length;
-  const todas = [{id:"top",nombre:"Top ofertas"}, ...(nf||ACTUAL==="favs"?[{id:"favs",nombre:"Favoritos",productos:nf}]:[]), ...CATS, {id:"exterior",nombre:"Ofertas del exterior"}];
+  const todas = [{id:"top",nombre:"Top ofertas"}, {id:"bajaron",nombre:"Bajó hoy"}, ...(nf||ACTUAL==="favs"?[{id:"favs",nombre:"Favoritos",productos:nf}]:[]), ...CATS, {id:"aliadas",nombre:"Más tiendas"}, {id:"exterior",nombre:"Ofertas del exterior"}];
   $("#tabs").innerHTML = todas.map(c=>`<button class="tab ${c.id===ACTUAL?"on":""}" data-id="${esc(c.id)}">${icono(c.id,17)}${esc(c.nombre)}${c.productos?`<small>${c.productos.toLocaleString("es-AR")}</small>`:""}</button>`).join("");
 }
 
@@ -533,7 +535,7 @@ async function abrir(id){
   $("#tienda").value = ""; $("#marca").value = ""; $("#tam").value = ""; $("#tam").hidden = id!=="perfumes";   // tienda/marca/tamaño son de cada sección
   $("#grid").innerHTML = `<div class="vacio">Cargando…</div>`; $("#mas").hidden = true;
   if(id==="favs") return abrirFavs();
-  if(id==="exterior") return abrirExterior();
+  if(id==="exterior"||id==="aliadas") return abrirExterior(id);
   try{
     if(!CACHE[id]){
       const r = await fetch(`data/${id==="top"?"ofertas":id}.json`,{cache:"no-store"});
@@ -550,11 +552,12 @@ async function abrir(id){
 }
 
 let EXT = {productos:[], cats:[], cat:""};
-async function abrirExterior(){
+async function abrirExterior(id){
   $("#subs").innerHTML = ""; $("#mas").hidden = true; $("#cuenta").textContent = "";
   let tiendas = [];
-  try{ tiendas = (await fetch("exterior.json",{cache:"no-store"}).then(r=>r.json())).tiendas; }
+  try{ const j = await fetch("exterior.json",{cache:"no-store"}).then(r=>r.json()); tiendas = id==="aliadas" ? (j.locales||[]) : j.tiendas; }
   catch(e){ $("#grid").innerHTML = `<div class="vacio">No se pudo cargar esta sección.</div>`; return; }
+  if(id==="aliadas"){ EXT = {productos:[], cats:[], cat:""}; window.EXT_TIENDAS = tiendas; pintarExt(); return; }
   try{ const d = await fetch("data/exterior_productos.json",{cache:"no-store"}).then(r=>r.json());
        EXT = {productos:d.productos||[], cats:d.categorias||[], cat:""}; }catch(e){ EXT = {productos:[], cats:[], cat:""}; }
   window.EXT_TIENDAS = tiendas; pintarExt();
@@ -575,7 +578,7 @@ function pintarExt(){
     <div class="precio">US$ ${p.precio_usd.toLocaleString("es-AR",{minimumFractionDigits:2})}</div>
     <div class="tienda">Envío internacional · puede pagar aduana</div>
     <div class="fila-acc"><a class="comprar grande" href="${esc(p.url)}" target="_blank" rel="noopener sponsored">Comprar ↗</a></div></div></article>`;
-  $("#grid").innerHTML = `<div class="ext-aviso">${icono("alert",15)}Son tiendas <b>del exterior</b>: el envío tarda más y puede haber impuestos de aduana. Algunos links son de afiliados: no cuestan más y ayudan a mantener Radar.</div>` +
+  $("#grid").innerHTML = `<div class="ext-aviso">${icono("alert",15)}${ACTUAL==="aliadas" ? "Tiendas argentinas con ofertas. Los links son de afiliados: no cuestan más y ayudan a mantener Radar." : "Son tiendas <b>del exterior</b>: el envío tarda más y puede haber impuestos de aduana. Algunos links son de afiliados: no cuestan más y ayudan a mantener Radar."}</div>` +
     tiendas.map(t=>`<article class="card ext"><div class="e">${esc(t.emoji||"")}</div><h3>${esc(t.nombre)}</h3><p>${esc(t.que)}</p><p><b>${esc(t.dato||"")}</b></p>
       <a class="comprar" href="${esc(t.url_afiliado||t.url)}" target="_blank" rel="noopener sponsored">Ver ofertas ↗</a></article>`).join("") +
     (lista.length ? `<h2 style="grid-column:1/-1;margin:14px 0 0;font-size:19px">Productos de DHGate</h2>` + lista.map(prod).join("") : "");
@@ -593,7 +596,7 @@ async function abrirFavs(){
 }
 
 function filtrar(){
-  if(ACTUAL==="exterior"){ pintarExt(); return; }
+  if(ACTUAL==="exterior"||ACTUAL==="aliadas"){ pintarExt(); return; }
   const q = sinTildes($("#q").value).trim();
   const t = sinTildes($("#tienda").value).trim(), m = sinTildes($("#marca").value).trim();
   const num = id => { const v = parseFloat($(id).value); return isNaN(v) ? null : v; };
@@ -636,7 +639,7 @@ function pintar(){
 
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab"); if(b) abrir(b.dataset.id)});
 $("#btnExterior").addEventListener("click",()=>{ abrir("exterior"); window.scrollTo({top:0,behavior:"smooth"}); });
-$("#subs").addEventListener("click",e=>{const b=e.target.closest(".sub"); if(ACTUAL==="exterior"){ if(b){ EXT.cat=b.dataset.id; pintarExt(); } return; } if(b){SUB=b.dataset.id; pintarSubs(CACHE[ACTUAL].resumen); filtrar();}});
+$("#subs").addEventListener("click",e=>{const b=e.target.closest(".sub"); if(ACTUAL==="exterior"||ACTUAL==="aliadas"){ if(b){ EXT.cat=b.dataset.id; pintarExt(); } return; } if(b){SUB=b.dataset.id; pintarSubs(CACHE[ACTUAL].resumen); filtrar();}});
 ["#q","#tienda","#marca","#desc","#orden","#real","#sosp","#cuo","#cambio","#tam","#dminp","#ahmin","#pmin","#pmax"].forEach(s=>$(s).addEventListener("input",filtrar));
 $("#limpiar").addEventListener("click",()=>{
   ["#q","#tienda","#marca","#dminp","#ahmin","#pmin","#pmax"].forEach(s=>$(s).value="");
@@ -706,7 +709,7 @@ async function chequearNuevos(){
 $("#reloj").addEventListener("click",()=>{ if(NUEVO) location.reload(); });
 setInterval(chequearNuevos, 90e3);
 tickReloj(); setInterval(tickReloj, 1000);
-const valida = c => c==="top" || c==="favs" || c==="exterior" || CATS.some(x=>x.id===c);
+const valida = c => c==="top" || c==="bajaron" || c==="aliadas" || c==="favs" || c==="exterior" || CATS.some(x=>x.id===c);
 function leerHash(){ const [c, k] = location.hash.slice(1).split("/"); return {cat:c, key: k ? decodeURIComponent(k) : ""}; }
 window.addEventListener("hashchange", async ()=>{ const {cat, key} = leerHash();
   if(cat && cat!==ACTUAL && valida(cat)) await abrir(cat);
