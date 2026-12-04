@@ -1,10 +1,10 @@
 {
   "_ayuda": "Tiendas del exterior. url = link normal; url_afiliado = tu link de afiliado (si está, el botón usa ese).",
   "tiendas": [
-    {"id":"aliexpress","nombre":"AliExpress","emoji":"🛒","que":"Tecnología, accesorios, hogar y de todo","dato":"Cupones de bienvenida y ofertas diarias","url":"https://es.aliexpress.com/","url_afiliado":""},
+    {"id":"aliexpress","nombre":"AliExpress","emoji":"🛒","que":"Tecnología, accesorios, hogar y de todo","dato":"Cupones de bienvenida y ofertas diarias","url":"https://es.aliexpress.com/","url_afiliado":"https://trackerpro.org/6b126aa84f115"},
     {"id":"dhgate","nombre":"DHGate","emoji":"👟","que":"Ropa, zapatillas, accesorios y electrónica","dato":"Precios mayoristas, compra por unidad","url":"https://www.dhgate.com/","url_afiliado":""},
     {"id":"iherb","nombre":"iHerb","emoji":"🌿","que":"Skincare, vitaminas, suplementos y cuidado personal","dato":"Envía a Argentina","url":"https://ar.iherb.com/","url_afiliado":""},
-    {"id":"sasa","nombre":"Sasa","emoji":"💄","que":"Maquillaje y cosmética de Asia y marcas internacionales","dato":"🎟️ Código NEW30: 30% OFF en tu primera compra (o NEW20: 20%). Válido hasta el 31/12","url":"https://www.sasa.com/","url_afiliado":"https://www.gfl85trk.com/7FKR9KC/R9WJ67/"},
+    {"id":"sasa","nombre":"Sasa","emoji":"💄","que":"Maquillaje y cosmética de Asia y marcas internacionales","dato":"🎟️ Código NEW30: 30% OFF en tu primera compra (o NEW20: 20%). Válido hasta el 31/12","url":"https://www.sasa.com/","url_afiliado":"https://trackerpro.org/6b126b07534b6"},
     {"id":"casetify","nombre":"CASETiFY","emoji":"📱","que":"Fundas y accesorios personalizados para celular","dato":"Diseños exclusivos","url":"https://www.casetify.com/","url_afiliado":""}
   ]
 }
