@@ -123,6 +123,8 @@ def test_pipeline():
     top = json.loads((web / "ofertas.json").read_text())["productos"]
     ids = [p["id"] for p in top]
     assert "a:1" in ids and "ropa:z:p50" in ids and "a:2" not in ids, ids
+    baj = [p["id"] for p in json.loads((web / "bajaron.json").read_text())["productos"]]
+    assert "a:1" in baj and "a:2" not in baj, baj   # a:1 bajó 30% en la última corrida; a:2 tiene alertas
     indice = json.loads((web / "indice.json").read_text())
     assert [c["id"] for c in indice["categorias"]] == ["perfumes", "ropa"]
     filas = sqlite3.connect(tmp / "data" / "precios.db").execute("select count(*) from precios").fetchone()[0]
