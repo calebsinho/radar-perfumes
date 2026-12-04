@@ -34,6 +34,7 @@ jobs:
       - run: python -m scraper.main
         env:
           ML_TOKEN: ${{ secrets.ML_TOKEN }}
+          DHGATE_FEED_URL: ${{ secrets.DHGATE_FEED_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
