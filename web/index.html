@@ -72,6 +72,12 @@
   .comprar.grande{font-size:16px;padding:13px 20px;border-radius:12px}
   .fila-acc .comprar{padding:9px 12px}
   @media (max-width:640px){.comprar.grande{font-size:14px;padding:10px 12px}}
+  .ext-aviso{grid-column:1/-1;background:#fef9c3;border:1px solid #fde68a;border-radius:12px;padding:10px 14px;font-size:13.5px;color:#000}
+  .ext{padding:18px;gap:8px}
+  .ext .e{font-size:34px}
+  .ext h3{margin:0;font-size:18px}
+  .ext p{margin:0;font-size:14px;color:var(--sub)}
+  .ext .comprar{margin-top:auto;display:block;font-size:16px;padding:12px}
   .fila-acc{display:flex;gap:8px;align-items:center}
   .fila-acc .btn{flex:1;margin-top:0}
   dialog{border:none;border-radius:18px;padding:0;width:min(640px,94vw);max-height:90vh;box-shadow:0 20px 60px rgba(0,0,0,.25)}
@@ -183,6 +189,7 @@
     .fila-acc{margin-top:2px}
     .btn{padding:6px;font-size:13px}
     .hist-btn{padding:5px 7px;font-size:12px}
+    .card.ext{flex-direction:column}
   }
 </style>
 </head>
@@ -270,6 +277,7 @@ const IC = {
   share:'<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"/>',
   msg:'<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
   tool:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  exterior:'<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15 15 0 0 1 0 20 15 15 0 0 1 0-20z"/>',
   spark:'<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>'
 };
 const icono = (n,t=18) => `<svg class="ic" width="${t}" height="${t}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||""}</svg>`;
@@ -496,7 +504,7 @@ function spark(h){
 
 function pintarTabs(){
   const nf = Object.keys(FAVS).length;
-  const todas = [{id:"top",nombre:"Top ofertas"}, ...(nf||ACTUAL==="favs"?[{id:"favs",nombre:"Favoritos",productos:nf}]:[]), ...CATS];
+  const todas = [{id:"top",nombre:"Top ofertas"}, ...(nf||ACTUAL==="favs"?[{id:"favs",nombre:"Favoritos",productos:nf}]:[]), ...CATS, {id:"exterior",nombre:"Ofertas del exterior"}];
   $("#tabs").innerHTML = todas.map(c=>`<button class="tab ${c.id===ACTUAL?"on":""}" data-id="${esc(c.id)}">${icono(c.id,17)}${esc(c.nombre)}${c.productos?`<small>${c.productos.toLocaleString("es-AR")}</small>`:""}</button>`).join("");
 }
 
@@ -518,6 +526,7 @@ async function abrir(id){
   $("#tienda").value = ""; $("#marca").value = ""; $("#tam").value = ""; $("#tam").hidden = id!=="perfumes";   // tienda/marca/tamaño son de cada sección
   $("#grid").innerHTML = `<div class="vacio">Cargando…</div>`; $("#mas").hidden = true;
   if(id==="favs") return abrirFavs();
+  if(id==="exterior") return abrirExterior();
   try{
     if(!CACHE[id]){
       const r = await fetch(`data/${id==="top"?"ofertas":id}.json`,{cache:"no-store"});
@@ -531,6 +540,16 @@ async function abrir(id){
     $("#subs").innerHTML = "";
     $("#grid").innerHTML = `<div class="vacio">Esta categoría todavía no tiene datos. Se llena en la próxima actualización.</div>`;
   }
+}
+
+async function abrirExterior(){
+  $("#subs").innerHTML = ""; $("#mas").hidden = true; $("#cuenta").textContent = "";
+  try{
+    const j = await fetch("exterior.json",{cache:"no-store"}).then(r=>r.json());
+    $("#grid").innerHTML = `<div class="ext-aviso">${icono("alert",15)}Son tiendas <b>del exterior</b>: el envío tarda más y puede haber impuestos de aduana. Algunos links son de afiliados: no cuestan más y ayudan a mantener Radar.</div>` +
+      j.tiendas.map(t=>`<article class="card ext"><div class="e">${esc(t.emoji||"")}</div><h3>${esc(t.nombre)}</h3><p>${esc(t.que)}</p><p><b>${esc(t.dato||"")}</b></p>
+        <a class="comprar" href="${esc(t.url_afiliado||t.url)}" target="_blank" rel="noopener sponsored">Ver ofertas ↗</a></article>`).join("");
+  }catch(e){ $("#grid").innerHTML = `<div class="vacio">No se pudo cargar esta sección.</div>`; }
 }
 
 async function abrirFavs(){
@@ -655,7 +674,7 @@ async function chequearNuevos(){
 $("#reloj").addEventListener("click",()=>{ if(NUEVO) location.reload(); });
 setInterval(chequearNuevos, 90e3);
 tickReloj(); setInterval(tickReloj, 1000);
-const valida = c => c==="top" || c==="favs" || CATS.some(x=>x.id===c);
+const valida = c => c==="top" || c==="favs" || c==="exterior" || CATS.some(x=>x.id===c);
 function leerHash(){ const [c, k] = location.hash.slice(1).split("/"); return {cat:c, key: k ? decodeURIComponent(k) : ""}; }
 window.addEventListener("hashchange", async ()=>{ const {cat, key} = leerHash();
   if(cat && cat!==ACTUAL && valida(cat)) await abrir(cat);
