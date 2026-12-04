@@ -72,6 +72,12 @@
   .comprar.grande{font-size:16px;padding:13px 20px;border-radius:12px}
   .fila-acc .comprar{padding:9px 12px}
   @media (max-width:640px){.comprar.grande{font-size:14px;padding:10px 12px}}
+  .hdr-acc{display:flex;gap:12px;align-items:flex-end}
+  .ext-wrap{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .ext-wrap small{font-size:11.5px;font-weight:700;color:#7c2d12}
+  .ext-btn{border:none;cursor:pointer;font:inherit;font-weight:800;font-size:15px;color:#fff;padding:10px 16px;border-radius:12px;background:linear-gradient(90deg,#f97316,#db2777);box-shadow:0 4px 14px rgba(219,39,119,.45);animation:latido 2.4s ease-in-out infinite}
+  .ext-btn:hover{filter:brightness(1.08);transform:scale(1.05)}
+  @keyframes latido{0%,100%{box-shadow:0 4px 14px rgba(219,39,119,.45)}50%{box-shadow:0 0 0 6px rgba(249,115,22,.25),0 4px 16px rgba(219,39,119,.5)}}
   .ext-aviso{grid-column:1/-1;background:#fef9c3;border:1px solid #fde68a;border-radius:12px;padding:10px 14px;font-size:13.5px;color:#000}
   .ext{padding:18px;gap:8px}
   .ext .e{font-size:34px}
@@ -119,7 +125,7 @@
   .card:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(21,128,61,.18)}
   .off{background:linear-gradient(135deg,var(--acc),var(--acc2));font-size:15px;padding:5px 10px;border-radius:10px;box-shadow:0 2px 6px rgba(21,128,61,.4)}
   .precio{color:#111}
-  .btn{background:linear-gradient(90deg,var(--acc),var(--acc2))}
+  .btn{background:linear-gradient(90deg,#1d4ed8,#3b82f6)}
   .b.super{background:linear-gradient(90deg,#15803d,#22c55e);color:#fff;font-weight:700}
   .b.baja2{background:#dcfce7;color:#15803d;font-weight:600} .b.sube2{background:#fee2e2;color:#b91c1c;font-weight:600}
   .off.super{background:linear-gradient(135deg,#166534,#22c55e)}
@@ -134,7 +140,7 @@
   .estrella{overflow:hidden}
   .tab:hover,.sub:hover{transform:translateY(-2px) scale(1.07);box-shadow:0 6px 14px rgba(21,128,61,.22)}
   .tab:hover .ic{transform:rotate(-12deg) scale(1.2)}
-  .btn:hover{transform:scale(1.03);box-shadow:0 6px 14px rgba(21,128,61,.35)}
+  .btn:hover{transform:scale(1.03);box-shadow:0 6px 14px rgba(29,78,216,.4)}
   .hist-btn:hover,.mas:hover{transform:scale(1.06)}
   .estrella:hover{transform:scale(1.18) rotate(12deg)}
   .tab:active,.sub:active,.btn:active,.hist-btn:active,.mas:active,.estrella:active{transform:scale(.92)}
@@ -199,7 +205,8 @@
 <header>
   <div><h1><svg class="radar" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="1.6"><circle cx="12" cy="12" r="10" opacity=".35"/><circle cx="12" cy="12" r="5.5" opacity=".5"/><circle class="onda" cx="12" cy="12" r="10" stroke="#22c55e"/><circle class="onda b2" cx="12" cy="12" r="10" stroke="#22c55e"/><g class="barrido"><path d="M12 12L12 2" stroke="#22c55e" stroke-width="2" stroke-linecap="round"/></g><circle cx="12" cy="12" r="1.6" fill="#15803d" stroke="none"/></svg>Radar de <span>Ofertas</span></h1>
   <div class="meta" id="meta">Cargando…</div></div>
-  <button class="hist-btn" id="instalar" hidden><i data-ic="download"></i>Instalar app</button>
+  <div class="hdr-acc"><div class="ext-wrap"><small>🌎 Tiendas internacionales</small><button class="ext-btn" id="btnExterior">Ofertas del exterior</button></div>
+  <button class="hist-btn" id="instalar" hidden><i data-ic="download"></i>Instalar app</button></div>
 </header>
 <nav class="tabs" id="tabs"></nav>
 
@@ -542,14 +549,37 @@ async function abrir(id){
   }
 }
 
+let EXT = {productos:[], cats:[], cat:""};
 async function abrirExterior(){
   $("#subs").innerHTML = ""; $("#mas").hidden = true; $("#cuenta").textContent = "";
-  try{
-    const j = await fetch("exterior.json",{cache:"no-store"}).then(r=>r.json());
-    $("#grid").innerHTML = `<div class="ext-aviso">${icono("alert",15)}Son tiendas <b>del exterior</b>: el envío tarda más y puede haber impuestos de aduana. Algunos links son de afiliados: no cuestan más y ayudan a mantener Radar.</div>` +
-      j.tiendas.map(t=>`<article class="card ext"><div class="e">${esc(t.emoji||"")}</div><h3>${esc(t.nombre)}</h3><p>${esc(t.que)}</p><p><b>${esc(t.dato||"")}</b></p>
-        <a class="comprar" href="${esc(t.url_afiliado||t.url)}" target="_blank" rel="noopener sponsored">Ver ofertas ↗</a></article>`).join("");
-  }catch(e){ $("#grid").innerHTML = `<div class="vacio">No se pudo cargar esta sección.</div>`; }
+  let tiendas = [];
+  try{ tiendas = (await fetch("exterior.json",{cache:"no-store"}).then(r=>r.json())).tiendas; }
+  catch(e){ $("#grid").innerHTML = `<div class="vacio">No se pudo cargar esta sección.</div>`; return; }
+  try{ const d = await fetch("data/exterior_productos.json",{cache:"no-store"}).then(r=>r.json());
+       EXT = {productos:d.productos||[], cats:d.categorias||[], cat:""}; }catch(e){ EXT = {productos:[], cats:[], cat:""}; }
+  window.EXT_TIENDAS = tiendas; pintarExt();
+}
+function pintarExt(){
+  const tiendas = window.EXT_TIENDAS || [];
+  if(EXT.productos.length){
+    const cuenta = c => EXT.productos.filter(p=>p.categoria===c).length;
+    $("#subs").innerHTML = [`<button class="sub ${EXT.cat===""?"on":""}" data-id="">Todo</button>`,
+      ...EXT.cats.filter(c=>cuenta(c.id)).map(c=>`<button class="sub ${EXT.cat===c.id?"on":""}" data-id="${esc(c.id)}">${esc(c.nombre)} <small>${cuenta(c.id)}</small></button>`)].join("");
+  } else $("#subs").innerHTML = "";
+  const q = sinTildes($("#q").value).trim(), ord = $("#orden").value;
+  let lista = EXT.productos.filter(p=>(!EXT.cat || p.categoria===EXT.cat) && (!q || sinTildes(p.nombre).includes(q)));
+  if(ord==="barato") lista.sort((a,b)=>a.precio_usd-b.precio_usd); else if(ord==="caro") lista.sort((a,b)=>b.precio_usd-a.precio_usd);
+  lista = lista.slice(0,120);
+  const prod = p => `<article class="card"><div class="img"><img loading="lazy" src="${esc(p.imagen)}" alt="" referrerpolicy="no-referrer"></div>
+    <div class="body"><div class="marca">DHGate · del exterior</div><div class="nombre">${esc(p.nombre)}</div>
+    <div class="precio">US$ ${p.precio_usd.toLocaleString("es-AR",{minimumFractionDigits:2})}</div>
+    <div class="tienda">Envío internacional · puede pagar aduana</div>
+    <div class="fila-acc"><a class="comprar grande" href="${esc(p.url)}" target="_blank" rel="noopener sponsored">Comprar ↗</a></div></div></article>`;
+  $("#grid").innerHTML = `<div class="ext-aviso">${icono("alert",15)}Son tiendas <b>del exterior</b>: el envío tarda más y puede haber impuestos de aduana. Algunos links son de afiliados: no cuestan más y ayudan a mantener Radar.</div>` +
+    tiendas.map(t=>`<article class="card ext"><div class="e">${esc(t.emoji||"")}</div><h3>${esc(t.nombre)}</h3><p>${esc(t.que)}</p><p><b>${esc(t.dato||"")}</b></p>
+      <a class="comprar" href="${esc(t.url_afiliado||t.url)}" target="_blank" rel="noopener sponsored">Ver ofertas ↗</a></article>`).join("") +
+    (lista.length ? `<h2 style="grid-column:1/-1;margin:14px 0 0;font-size:19px">Productos de DHGate</h2>` + lista.map(prod).join("") : "");
+  $("#cuenta").textContent = lista.length ? `${lista.length} productos de DHGate (precios en dólares)` : "";
 }
 
 async function abrirFavs(){
@@ -563,6 +593,7 @@ async function abrirFavs(){
 }
 
 function filtrar(){
+  if(ACTUAL==="exterior"){ pintarExt(); return; }
   const q = sinTildes($("#q").value).trim();
   const t = sinTildes($("#tienda").value).trim(), m = sinTildes($("#marca").value).trim();
   const num = id => { const v = parseFloat($(id).value); return isNaN(v) ? null : v; };
@@ -604,7 +635,8 @@ function pintar(){
 }
 
 $("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab"); if(b) abrir(b.dataset.id)});
-$("#subs").addEventListener("click",e=>{const b=e.target.closest(".sub"); if(b){SUB=b.dataset.id; pintarSubs(CACHE[ACTUAL].resumen); filtrar();}});
+$("#btnExterior").addEventListener("click",()=>{ abrir("exterior"); window.scrollTo({top:0,behavior:"smooth"}); });
+$("#subs").addEventListener("click",e=>{const b=e.target.closest(".sub"); if(ACTUAL==="exterior"){ if(b){ EXT.cat=b.dataset.id; pintarExt(); } return; } if(b){SUB=b.dataset.id; pintarSubs(CACHE[ACTUAL].resumen); filtrar();}});
 ["#q","#tienda","#marca","#desc","#orden","#real","#sosp","#cuo","#cambio","#tam","#dminp","#ahmin","#pmin","#pmax"].forEach(s=>$(s).addEventListener("input",filtrar));
 $("#limpiar").addEventListener("click",()=>{
   ["#q","#tienda","#marca","#dminp","#ahmin","#pmin","#pmax"].forEach(s=>$(s).value="");

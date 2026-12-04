@@ -236,6 +236,11 @@ def main():
         telegram.avisar(con, todas)
     except Exception as e:  # un problema con Telegram nunca frena la actualización de la web
         print(f"✗ Telegram: {e}")
+    try:
+        from . import exterior
+        exterior.main()   # productos del exterior (si hay feed configurado); nunca frena lo demás
+    except Exception as e:
+        print(f"✗ Exterior: {e}")
     db.podar(con)
 
 
