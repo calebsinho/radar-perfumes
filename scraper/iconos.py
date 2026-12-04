@@ -1,4 +1,4 @@
-"""Dibuja los íconos de la app (radar naranja sobre negro) en web/ en cada vuelta. Necesita Pillow."""
+"""Dibuja los íconos de la app (radar verde sobre negro) en web/ en cada vuelta. Necesita Pillow."""
 from pathlib import Path
 
 
@@ -12,7 +12,7 @@ def escribir(destino):
         S = n * 4
         im = Image.new("RGB", (S, S), "#1b1b1b")
         d = ImageDraw.Draw(im)
-        c, acc, gris = S / 2, (194, 65, 12), (70, 70, 70)
+        c, acc, gris = S / 2, (34, 197, 94), (70, 70, 70)
         R = S * 0.34
         d.pieslice([c - R, c - R, c + R, c + R], start=-90, end=-30, fill=acc)   # el barrido del radar
         for r in (0.34, 0.24, 0.14):
