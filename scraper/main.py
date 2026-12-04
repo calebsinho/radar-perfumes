@@ -173,6 +173,18 @@ def _orden(p):
     return p["descuento_real"] if p["descuento_real"] is not None else p["descuento"]
 
 
+def _ultima_baja(p, horas=48):
+    """Si el último cambio de precio fue una baja dentro de las últimas `horas`, devuelve cuánto bajó (0.12 = 12%)."""
+    h = p.get("historial") or []
+    limite = (datetime.now(timezone.utc) - timedelta(hours=horas)).isoformat()
+    for i in range(len(h) - 1, 0, -1):
+        if h[i][1] != h[i - 1][1]:
+            if h[i][1] < h[i - 1][1] and h[i][0] >= limite:
+                return round(1 - h[i][1] / h[i - 1][1], 3)
+            return None
+    return None
+
+
 def analizar(con, vistos, tiendas, cats, fecha, resumen):
     nombres = {k: t["nombre"] for k, t in tiendas.items()}
     oficiales = frozenset(k for k, t in tiendas.items() if t.get("verificada"))
@@ -217,6 +229,14 @@ def analizar(con, vistos, tiendas, cats, fecha, resumen):
         {"generado": fecha, "resumen": {"id": "top", "nombre": "Top ofertas", "emoji": "🔥", "productos": len(top[:TOP_OFERTAS]),
                                          "subcategorias": [], "tiendas": []},
          "productos": top[:TOP_OFERTAS]}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    # "Bajó hoy": productos cuyo último cambio de precio fue una baja en las últimas 48 h
+    bajas = sorted(((b, p) for p in todas if not p["alertas"] for b in [_ultima_baja(p)] if b and b >= 0.03),
+                   key=lambda x: -x[0])
+    bajaron = [p for _, p in bajas[:TOP_OFERTAS]]
+    (destino / "bajaron.json").write_text(json.dumps(
+        {"generado": fecha, "resumen": {"id": "bajaron", "nombre": "Bajó hoy", "emoji": "📉", "productos": len(bajaron),
+                                        "subcategorias": [], "tiendas": []},
+         "productos": bajaron}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (destino / "indice.json").write_text(json.dumps(
         {"generado": fecha, "terminado": db.ahora(), "categorias": indice}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     return todas
@@ -236,6 +256,11 @@ def main():
         telegram.avisar(con, todas)
     except Exception as e:  # un problema con Telegram nunca frena la actualización de la web
         print(f"✗ Telegram: {e}")
+    try:
+        from . import seo
+        seo.generar(todas, RAIZ / "web", fecha)   # páginas por marca + sitemap para Google
+    except Exception as e:
+        print(f"✗ SEO: {e}")
     try:
         from . import exterior
         exterior.main()   # productos del exterior (si hay feed configurado); nunca frena lo demás
