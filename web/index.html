@@ -18,6 +18,8 @@
   h1{margin:0;font-size:28px;letter-spacing:-.5px}
   h1 span{color:var(--acc)}
   .meta{color:#000;font-size:14px;margin-top:6px}
+  #mlbar{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+  #mlbar a{background:#ffe600;color:#222;font-weight:700;font-size:13px;padding:8px 14px;border-radius:999px;text-decoration:none}
   .tabs{max-width:1240px;margin:auto;padding:10px 20px 0;display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
   .tabs::-webkit-scrollbar{display:none}
   .tab{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px;font:inherit;font-size:15px;cursor:pointer;white-space:nowrap}
@@ -250,6 +252,7 @@
 </div>
 </div>
 <main>
+  <div id="mlbar"></div>
   <div id="cuenta" style="font-size:13px;color:var(--sub);margin:-6px 0 12px"></div>
   <div class="grid" id="grid"></div>
   <button class="mas" id="mas" hidden>Ver más</button>
@@ -530,8 +533,19 @@ function llenarSelects(){
   $("#dl-marcas").innerHTML = marcas.map(m=>`<option value="${esc(m)}">`).join("");
 }
 
+const ML = {
+  perfumes:[["Perfumes","https://meli.la/2eM2Hgz"]],
+  maquillaje:[["Maquillaje","https://meli.la/26c7TgV"]],
+  tecnologia:[["Celulares","https://meli.la/26YhAVf"]],
+  electro:[["Electrodomésticos","https://meli.la/11mxCTs"]],
+  ropa:[["Zapatillas","https://meli.la/2XP9RMt"],["Ropa y accesorios","https://meli.la/1ZpkDb2"]]
+};
+function pintarML(id){
+  const l = ML[id] || [];
+  $("#mlbar").innerHTML = l.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener sponsored">Ver ${n} en Mercado Libre ↗</a>`).join("");
+}
 async function abrir(id){
-  ACTUAL = id; SUB = ""; location.hash = id; pintarTabs();
+  ACTUAL = id; pintarML(id); SUB = ""; location.hash = id; pintarTabs();
   $("#tienda").value = ""; $("#marca").value = ""; $("#tam").value = ""; $("#tam").hidden = id!=="perfumes";   // tienda/marca/tamaño son de cada sección
   $("#grid").innerHTML = `<div class="vacio">Cargando…</div>`; $("#mas").hidden = true;
   if(id==="favs") return abrirFavs();
