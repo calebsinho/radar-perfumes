@@ -3,6 +3,9 @@
 Credenciales (variables de entorno, guardadas como secretos de GitHub): ML_CLIENT_ID y ML_CLIENT_SECRET de tu app
 (el token se pide solo en cada corrida, dura unas horas). Alternativa: un ML_TOKEN ya hecho.
 
+Estado: con apps nuevas/no certificadas ML responde 403 (PA_UNAUTHORIZED_RESULT_FROM_POLICIES) en la búsqueda
+y en el catálogo. Cuando el scraper lo detecta corta a la primera, sin repetir pedidos.
+
 Ojo: en ML hay muchísimas réplicas y "símil". Por eso por defecto solo se toman
 tiendas oficiales (official_store_id) y se descartan títulos con palabras sospechosas.
 """
@@ -39,33 +42,13 @@ def obtener_token():
     return token
 
 
-def _diagnostico(headers, r):
-    """Una sola vez por corrida: qué dijo ML y qué rutas alternativas responden."""
-    if _BLOQUEADO:
-        return
-    _BLOQUEADO["x"] = True
-    cuerpo = (getattr(r, "text", "") or "")[:300].replace("\n", " ")
-    print(f"  [mercadolibre] DIAG búsqueda: {getattr(r, 'status_code', 'sin conexión')} {cuerpo}")
-    pruebas = [
-        ("catalogo", "https://api.mercadolibre.com/products/search", {"status": "active", "site_id": "MLA", "q": "perfume"}),
-        ("categoria", "https://api.mercadolibre.com/sites/MLA/search", {"category": "MLA1271", "limit": 5}),
-        ("yo", "https://api.mercadolibre.com/users/me", {}),
-    ]
-    for nombre, url, params in pruebas:
-        try:
-            x = requests.get(url, headers=headers, params=params, timeout=30)
-            print(f"  [mercadolibre] DIAG {nombre}: {x.status_code} {x.text[:200].replace(chr(10), ' ')}")
-        except requests.RequestException as e:
-            print(f"  [mercadolibre] DIAG {nombre}: {type(e).__name__}")
-
-
 def scrapear(tienda, cat):
     token = obtener_token()
     if not token:
         print("  [mercadolibre] faltan ML_CLIENT_ID / ML_CLIENT_SECRET, salteo")
         return
     if _BLOQUEADO:
-        return   # ya sabemos que ML bloquea la búsqueda: no repetir 24 pedidos por categoría
+        return   # ya sabemos que ML bloquea la búsqueda: no repetir pedidos por cada categoría
     headers = {"Authorization": f"Bearer {token}"}
     solo_oficiales = tienda.get("solo_tiendas_oficiales", True)
     for termino in cat["terminos"][:6]:
@@ -73,8 +56,9 @@ def scrapear(tienda, cat):
         r = get("https://api.mercadolibre.com/sites/MLA/search", headers=headers,
                 params={"q": termino, "offset": offset, "limit": 50})
         if r is None or r.status_code != 200:
-            print(f"  [mercadolibre] respuesta {getattr(r, 'status_code', 'sin conexión')}")
-            _diagnostico(headers, r)
+            estado = getattr(r, "status_code", "sin conexión")
+            print(f"  [mercadolibre] respuesta {estado}: la búsqueda no está habilitada para esta app, salteo")
+            _BLOQUEADO["x"] = True
             return
         resultados = r.json().get("results", [])
         if not resultados:
