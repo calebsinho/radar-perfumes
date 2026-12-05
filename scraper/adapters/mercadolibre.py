@@ -1,19 +1,47 @@
-"""Mercado Libre: usa la API oficial. Requiere un token (variable de entorno ML_TOKEN).
+"""Mercado Libre: usa la API oficial.
+
+Credenciales (variables de entorno, guardadas como secretos de GitHub): ML_CLIENT_ID y ML_CLIENT_SECRET de tu app
+(el token se pide solo en cada corrida, dura unas horas). Alternativa: un ML_TOKEN ya hecho.
 
 Ojo: en ML hay muchísimas réplicas y "símil". Por eso por defecto solo se toman
 tiendas oficiales (official_store_id) y se descartan títulos con palabras sospechosas.
 """
 import os
 
+import requests
+
 from ..http import get
+
+_TOKEN = {}
 
 PALABRAS_REPLICA = ["simil", "símil", "replica", "réplica", "inspirado", "alternativo", "contratipo", "1.1", "aaa"]
 
 
+def obtener_token():
+    """Token de la app (grant client_credentials). Se pide una sola vez por corrida."""
+    if "t" in _TOKEN:
+        return _TOKEN["t"]
+    token = os.environ.get("ML_TOKEN", "").strip()
+    cid, sec = os.environ.get("ML_CLIENT_ID", "").strip(), os.environ.get("ML_CLIENT_SECRET", "").strip()
+    if not token and cid and sec:
+        try:
+            r = requests.post("https://api.mercadolibre.com/oauth/token", timeout=30,
+                              headers={"accept": "application/json", "content-type": "application/x-www-form-urlencoded"},
+                              data={"grant_type": "client_credentials", "client_id": cid, "client_secret": sec})
+            if r.status_code == 200:
+                token = r.json().get("access_token", "")
+            else:
+                print(f"  [mercadolibre] no se pudo pedir el token: {r.status_code}")
+        except requests.RequestException as e:
+            print(f"  [mercadolibre] no se pudo pedir el token: {type(e).__name__}")
+    _TOKEN["t"] = token
+    return token
+
+
 def scrapear(tienda, cat):
-    token = os.environ.get("ML_TOKEN")
+    token = obtener_token()
     if not token:
-        print("  [mercadolibre] falta ML_TOKEN, salteo")
+        print("  [mercadolibre] faltan ML_CLIENT_ID / ML_CLIENT_SECRET, salteo")
         return
     headers = {"Authorization": f"Bearer {token}"}
     solo_oficiales = tienda.get("solo_tiendas_oficiales", True)
