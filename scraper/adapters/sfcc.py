@@ -28,8 +28,16 @@ def _parsear(html, base):
         except (TypeError, KeyError, ValueError, IndexError):
             gtm = {}
         nombre = link.get_text(strip=True)
-        precio = float(venta["content"])
-        precio_lista = float(lista["content"]) if lista else precio
+        try:
+            precio = float(venta["content"])
+        except (TypeError, ValueError):
+            continue  # sin precio (agotado / sin stock): se saltea solo este producto
+        if precio <= 0:
+            continue
+        try:
+            precio_lista = float(lista["content"]) if lista else precio
+        except (TypeError, ValueError):
+            precio_lista = precio
         href = link.get("href", "")
         yield {
             "sku": t["data-pid"],
