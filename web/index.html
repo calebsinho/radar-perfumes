@@ -86,7 +86,16 @@
   .ext h3{margin:0;font-size:18px}
   .ext p{margin:0;font-size:14px;color:var(--sub)}
   .ext .comprar{margin-top:auto;display:block;font-size:16px;padding:12px}
-  .fila-acc{display:flex;gap:8px;align-items:center}
+  .fila-acc{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  #elegir{border:none;background:transparent;padding:16px;width:min(380px,94vw);max-width:none;overflow:visible}
+  #elegir::backdrop{background:rgba(0,0,0,.5)}
+  #elegir .caja{background:#fff;color:#222;border-radius:16px;padding:18px;max-width:340px;width:100%;display:flex;flex-direction:column;gap:10px;box-shadow:0 12px 40px rgba(0,0,0,.35)}
+  #elegir .caja b{font-size:16px;text-align:center}
+  #elegir .caja a{display:block;text-align:center;text-decoration:none;font-weight:800;border-radius:10px;padding:12px 14px;font-size:15px}
+  #elegir #eg-t{background:linear-gradient(180deg,#22e05f,#00b341);color:#fff}
+  #elegir #eg-m{background:#ffe600;color:#111;font-size:16px;border:2px solid #f5c400;box-shadow:0 0 0 0 rgba(255,230,0,.8);animation:egpulso 1.6s infinite}
+  @keyframes egpulso{70%{box-shadow:0 0 0 10px rgba(255,230,0,0)}100%{box-shadow:0 0 0 0 rgba(255,230,0,0)}}
+  #elegir #eg-x{background:none;border:none;color:#6b6b6b;font:inherit;cursor:pointer;padding:6px}
   .fila-acc .btn{flex:1;margin-top:0}
   dialog{border:none;border-radius:18px;padding:0;width:min(640px,94vw);max-height:90vh;box-shadow:0 20px 60px rgba(0,0,0,.25)}
   dialog::backdrop{background:rgba(0,0,0,.45)}
@@ -429,7 +438,7 @@ function tarjeta(g){
       ${spark(p.historial)}
       <div class="fila-acc">
         <button class="btn" data-g="${esc(g.key)}" style="border:none;cursor:pointer;font:inherit;font-weight:600">${g.mls.length>1?"Elegir ml":(g.talles.length>1?"Elegir talle":(varias?"Comparar":`${icono("chart",15)}Historial`))}</button>
-        <a class="comprar" href="${esc(p.url)}" target="_blank" rel="noopener" title="Ir a la tienda a comprar">Comprar ↗</a>
+        <a class="comprar" href="${esc(p.url)}" target="_blank" rel="noopener" title="Ir a la tienda a comprar" data-ml="${esc(mlLink(p))}" data-tienda="${esc(p.tienda_nombre)}">Comprar ↗</a>
       </div>
     </div></article>`;
 }
@@ -459,7 +468,7 @@ async function abrirGrupo(key, sel){
       <td><b>${pesos(p.precio)}</b>${p.precio_lista>p.precio?`<div><s style="color:#6b6b6b;font-size:12px">${pesos(p.precio_lista)}</s> <span class="baja" style="font-size:12px">-${Math.round(p.descuento*100)}%</span></div>`:""}</td>
       <td>${pesos(p.minimo_60d ?? p.precio)}<div style="font-size:11.5px;color:#6b6b6b">${p.minimo_60d_fecha?fechaCorta(p.minimo_60d_fecha):""}</div></td>
       <td style="font-size:12.5px">${stockHTML(p).replace(/<[^>]+>/g,"")}</td>
-      <td><a class="comprar grande" href="${esc(p.url)}" target="_blank" rel="noopener">Comprar ↗</a></td></tr>`).join("");
+      <td><a class="comprar grande" href="${esc(p.url)}" target="_blank" rel="noopener" data-ml="${esc(mlLink(p))}" data-tienda="${esc(p.tienda_nombre)}">Comprar ↗</a></td></tr>`).join("");
   const h = base.historial||[];
   const cambios = h.map((c,i)=>({fecha:c[0], precio:c[1], lista:c[2], prev:i?h[i-1][1]:null}))
                    .filter((c,i)=>i===0 || c.precio!==c.prev).reverse();
@@ -543,6 +552,18 @@ const ML = {
 function pintarML(id){
   const l = ML[id] || [];
   $("#mlbar").innerHTML = l.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener sponsored">Ver ${n} en Mercado Libre ↗</a>`).join("");
+}
+let MLL = [];
+fetch("ml_links.json").then(r=>r.ok?r.json():[]).then(j=>{
+  MLL = j.map(e=>({c:e.c, u:"https://meli.la/"+e.u, a:e.w.map(w=>({s:w.length*100+w.join("").length, r:w.map(t=>new RegExp("(^|[^a-z0-9])"+t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")))}))}));
+  if(ACTUAL && DATA.length){ try{ filtrar(); }catch(e){} }
+}).catch(()=>{});
+function mlLink(p){
+  const t = sinTildes((p.nombre||"")+" "+(p.marca||"")); let best = null;
+  for(const e of MLL){ if(e.c!==p.categoria) continue;
+    for(const a of e.a){ if((!best||a.s>best.s) && a.r.every(r=>r.test(t))) best = {s:a.s, u:e.u}; } }
+  if(best) return best.u;
+  const f = ML[p.categoria]; return f ? f[f.length-1][1] : "";
 }
 async function abrir(id){
   ACTUAL = id; pintarML(id); SUB = ""; location.hash = id; pintarTabs();
@@ -776,6 +797,22 @@ fetch("data/indice.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
     t.addEventListener('click',function(e){ if(mov){e.stopPropagation();e.preventDefault();mov=false;} },true);
   }
   mejorar(document.getElementById('tabs')); mejorar(document.getElementById('subs'));
+})();
+</script>
+<dialog id="elegir"><div class="caja"><b>¿Dónde querés comprar?</b><a id="eg-t" target="_blank" rel="noopener"></a><a id="eg-m" target="_blank" rel="noopener sponsored">★ Ver en Mercado Libre ↗</a><button id="eg-x" type="button">Cancelar</button></div></dialog>
+<script>
+(function(){
+  const box = document.getElementById("elegir"), t = document.getElementById("eg-t"), m = document.getElementById("eg-m");
+  const cerrar = () => { if(box.open) box.close(); };
+  document.addEventListener("click", e=>{
+    const a = e.target.closest("a.comprar[data-ml]");
+    if(!a || !a.dataset.ml) return;
+    e.preventDefault(); e.stopPropagation();
+    t.href = a.href; t.textContent = "Ir a " + (a.dataset.tienda || "la tienda") + " ↗";
+    m.href = a.dataset.ml; if(!box.open) box.showModal();
+  }, true);
+  box.addEventListener("click", e=>{ if(e.target===box || e.target.id==="eg-x" || e.target.closest("#eg-t,#eg-m")) cerrar(); });
+  document.addEventListener("keydown", e=>{ if(e.key==="Escape") cerrar(); });
 })();
 </script>
 </body>
