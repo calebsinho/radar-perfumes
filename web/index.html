@@ -93,8 +93,10 @@
   #elegir .caja b{font-size:16px;text-align:center}
   #elegir .caja a{display:block;text-align:center;text-decoration:none;font-weight:800;border-radius:10px;padding:12px 14px;font-size:15px}
   #elegir #eg-t{background:linear-gradient(180deg,#22e05f,#00b341);color:#fff}
-  #elegir #eg-m{background:#ffe600;color:#111;font-size:16px;border:2px solid #f5c400;box-shadow:0 0 0 0 rgba(255,230,0,.8);animation:egpulso 1.6s infinite}
-  @keyframes egpulso{70%{box-shadow:0 0 0 10px rgba(255,230,0,0)}100%{box-shadow:0 0 0 0 rgba(255,230,0,0)}}
+  #elegir #eg-m{position:relative;overflow:hidden;background:#ffe600;color:#111;font-size:16px;border:2px solid #f5c400;animation:egaura 1.4s ease-in-out infinite}
+  #elegir #eg-m::after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.85),transparent);transform:skewX(-20deg);animation:egbrillo 2.2s infinite}
+  @keyframes egaura{0%,100%{box-shadow:0 0 10px 2px rgba(255,230,0,.7),0 0 24px 6px rgba(255,200,0,.4)}50%{box-shadow:0 0 20px 6px rgba(255,230,0,.95),0 0 46px 16px rgba(255,190,0,.6)}}
+  @keyframes egbrillo{0%{left:-60%}60%,100%{left:130%}}
   #elegir #eg-x{background:none;border:none;color:#6b6b6b;font:inherit;cursor:pointer;padding:6px}
   .fila-acc .btn{flex:1;margin-top:0}
   dialog{border:none;border-radius:18px;padding:0;width:min(640px,94vw);max-height:90vh;box-shadow:0 20px 60px rgba(0,0,0,.25)}
