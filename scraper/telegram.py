@@ -137,11 +137,16 @@ def _candidatas(ofertas):
 
 
 def avisar(con, ofertas, token=None):
-    token = token or os.environ.get("TELEGRAM_TOKEN")
+    token = token or os.environ.get("TELEGRAM_TOKEN") or os.environ.get("TELEGRAM_BOT_TOKEN")
     if not token:
         return 0
     con.executescript(ESQUEMA)
     bot, enviados = Bot(token), 0
+    try:  # canal público (TELEGRAM_CHAT_ID); si falla no afecta a los suscriptores
+        from . import canal
+        enviados += canal.publicar(con, bot, ofertas)
+    except Exception as e:
+        print(f"✗ Telegram (canal): {e}")
     try:
         _comandos(con, bot)
     except Exception as e:
