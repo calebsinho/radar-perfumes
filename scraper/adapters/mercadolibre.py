@@ -2,6 +2,7 @@
 
 Credenciales (variables de entorno, guardadas como secretos de GitHub): ML_CLIENT_ID y ML_CLIENT_SECRET de tu app
 (el token se pide solo en cada corrida, dura unas horas). Alternativa: un ML_TOKEN ya hecho.
+Si ML_TOKEN empieza con "TG-" es un código de autorización de un solo uso: se canjea por un token de usuario.
 
 Estado: con apps nuevas/no certificadas ML responde 403 (PA_UNAUTHORIZED_RESULT_FROM_POLICIES) en la búsqueda
 y en el catálogo. Cuando el scraper lo detecta corta a la primera, sin repetir pedidos.
@@ -22,11 +23,23 @@ PALABRAS_REPLICA = ["simil", "símil", "replica", "réplica", "inspirado", "alte
 
 
 def obtener_token():
-    """Token de la app (grant client_credentials). Se pide una sola vez por corrida."""
+    """Token de la app (client_credentials) o de usuario (código de autorización). Una sola vez por corrida."""
     if "t" in _TOKEN:
         return _TOKEN["t"]
     token = os.environ.get("ML_TOKEN", "").strip()
     cid, sec = os.environ.get("ML_CLIENT_ID", "").strip(), os.environ.get("ML_CLIENT_SECRET", "").strip()
+    if token.startswith("TG-") and cid and sec:
+        # ML_TOKEN trae un código de autorización (de un solo uso): se cambia por un token de usuario
+        try:
+            r = requests.post("https://api.mercadolibre.com/oauth/token", timeout=30,
+                              headers={"accept": "application/json", "content-type": "application/x-www-form-urlencoded"},
+                              data={"grant_type": "authorization_code", "client_id": cid, "client_secret": sec,
+                                    "code": token, "redirect_uri": "https://calebsinho.github.io/radar-perfumes/"})
+            token = r.json().get("access_token", "") if r.status_code == 200 else ""
+            print(f"  [mercadolibre] canje del código de autorización: {r.status_code}")
+        except (requests.RequestException, ValueError) as e:
+            token = ""
+            print(f"  [mercadolibre] no se pudo canjear el código: {type(e).__name__}")
     if not token and cid and sec:
         try:
             r = requests.post("https://api.mercadolibre.com/oauth/token", timeout=30,
