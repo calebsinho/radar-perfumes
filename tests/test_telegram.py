@@ -56,6 +56,37 @@ def test_telegram():
     assert telegram.avisar(con, ofertas, token="") == 0
 
 
+HID_JS = "8c82c8f12efa854a"  # salida de hid() de index.html (node) para esa clave
+
+
+def test_alertas():
+    """Botón "Avisame" de la web: /start a<id>_<precio> crea la alerta y avisa UNA vez al llegar al precio."""
+    con = sqlite3.connect(":memory:")
+    ofertas = [oferta("a", 0.2, 1000), oferta("b", 0.1, 900, "Remera Puma Ess")]
+    h = telegram.hid(telegram.modelo_de(ofertas[0]))
+    assert len(h) == 16
+    # mismo resultado que hid() de la web (index.html): vector calculado con node
+    assert telegram.hid("ropa|puma|zapatillas puma court|") == HID_JS, telegram.hid("ropa|puma|zapatillas puma court|")
+    ups = [{"update_id": 1, "message": {"chat": {"id": 9}, "text": f"/start a{h}_800"}},
+           {"update_id": 2, "message": {"chat": {"id": 8}, "text": "/start a0000000000000000_800"}}]
+    f = Falso(ups)
+    with mock.patch.object(telegram.requests, "post", side_effect=f):
+        telegram.avisar(con, ofertas, token="T")
+    assert any(c == 9 and "Te aviso una vez" in t and "$800" in t for c, t in f.enviados), f.enviados
+    assert any(c == 8 and "No encontré" in t for c, t in f.enviados), f.enviados
+    assert con.execute("SELECT activo FROM tg_chats WHERE chat_id=9").fetchone()[0] == 0   # no quedó suscripto a las promos
+    assert not [1 for c, t in f.enviados if c == 9 and t.startswith("🔥")]                  # todavía está a $1000
+    # baja a $750: llega el aviso, una sola vez
+    f.enviados = []
+    ofertas[0]["precio"] = 750
+    with mock.patch.object(telegram.requests, "post", side_effect=f):
+        telegram.avisar(con, ofertas, token="T")
+        telegram.avisar(con, ofertas, token="T")
+    assert len([1 for c, t in f.enviados if c == 9 and t.startswith("🔥")]) == 1, f.enviados
+    assert any(c == 9 and "Bajó al precio que pediste" in t for c, t in f.enviados)
+
+
 if __name__ == "__main__":
     test_telegram()
+    test_alertas()
     print("Telegram OK")
