@@ -1,0 +1,8 @@
+/* Botón de donación: celeste con aura. Se carga desde index.html */
+.donar{display:flex;flex-direction:column;align-items:center;gap:6px;margin:6px 0 26px}
+.donar a{position:relative;display:inline-flex;align-items:center;gap:8px;background:linear-gradient(180deg,#a5e3ff,#38bdf8);color:#052e4a;font-weight:800;font-size:16px;border:2px solid #e0f6ff;border-radius:999px;padding:13px 26px;text-decoration:none;animation:auraCeleste 1.6s ease-in-out infinite}
+.donar a::before{content:"";position:absolute;inset:-3px;border-radius:999px;border:3px solid rgba(56,189,248,.9);pointer-events:none;animation:ondaCeleste 1.6s ease-out infinite}
+.donar a:hover{transform:scale(1.06)}
+.donar small{font-size:11px;color:var(--sub)}
+@keyframes auraCeleste{0%,100%{box-shadow:0 0 12px 3px rgba(56,189,248,.7),0 0 30px 8px rgba(14,165,233,.4)}50%{box-shadow:0 0 24px 9px rgba(125,211,252,1),0 0 58px 20px rgba(14,165,233,.6)}}
+@keyframes ondaCeleste{0%{transform:scale(1);opacity:.95}100%{transform:scale(1.3,1.9);opacity:0}}
