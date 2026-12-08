@@ -210,6 +210,14 @@
     .hist-btn{padding:5px 7px;font-size:12px}
     .card.ext{flex-direction:column}
   }
+
+  /* --- Donaciones --- */
+  .donar{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 0 20px}
+  .donar a{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:8px;background:#fff;border:1px solid #bbf7d0;color:#14532d;font-weight:800;font-size:14px;border-radius:999px;padding:10px 18px;text-decoration:none;box-shadow:0 2px 8px rgba(21,128,61,.15)}
+  .donar a::after{content:"";position:absolute;left:0;bottom:0;height:3px;width:100%;background:linear-gradient(90deg,#22c55e,#facc15);transform-origin:left;animation:carga 3s ease-in-out infinite}
+  .donar a:hover{transform:scale(1.04)}
+  .donar small{font-size:11px;color:var(--sub)}
+  @keyframes carga{0%{transform:scaleX(.1)}80%,100%{transform:scaleX(1)}}
 </style>
 </head>
 <body>
@@ -270,6 +278,7 @@
 </main>
 <dialog id="hist"><div class="modal" id="histBody"></div></dialog>
 <footer>
+  <div class="donar"><a href="https://cafecito.app/radardeofertasar" target="_blank" rel="noopener">🔋 Recargale la batería al radar</a><small>(espacio para donar y apoyar el proyecto)</small></div>
   Precios tomados automáticamente de las tiendas; pueden cambiar. "Promo real" = el precio está por debajo de lo que la tienda cobró
   en los últimos 30 días, no solo del precio tachado. Verificá siempre en la tienda antes de comprar.
   <br><br><a href="marcas/" style="color:inherit">Marcas y precios</a> · <button class="linkbtn" id="verEstado"><i data-ic="tool"></i>Estado de las tiendas</button>
