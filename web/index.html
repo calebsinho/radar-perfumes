@@ -220,7 +220,7 @@
 <header>
   <div><h1><svg class="radar" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="1.6"><circle cx="12" cy="12" r="10" opacity=".35"/><circle cx="12" cy="12" r="5.5" opacity=".5"/><circle class="onda" cx="12" cy="12" r="10" stroke="#22c55e"/><circle class="onda b2" cx="12" cy="12" r="10" stroke="#22c55e"/><g class="barrido"><path d="M12 12L12 2" stroke="#22c55e" stroke-width="2" stroke-linecap="round"/></g><circle cx="12" cy="12" r="1.6" fill="#15803d" stroke="none"/></svg>Radar de <span>Ofertas</span></h1>
   <div class="meta" id="meta">Cargando…</div></div>
-  <div class="hdr-acc"><div class="donar"><a href="https://cafecito.app/radardeofertasar" target="_blank" rel="noopener">🔋 Recargale la batería al radar</a><small>(espacio para donar y apoyar el proyecto)</small></div><div class="ext-wrap"><small>🌎 Tiendas internacionales</small><button class="ext-btn" id="btnExterior">Ofertas del exterior</button></div>
+  <div class="hdr-acc"><a class="tg-btn" href="https://t.me/radardeofertas_ar" target="_blank" rel="noopener"><span>✈ Canal de ofertas</span><small>Promos reales por Telegram, gratis</small></a><div class="donar"><a href="https://cafecito.app/radardeofertasar" target="_blank" rel="noopener">🔋 Recargale la batería al radar</a><small>(espacio para donar y apoyar el proyecto)</small></div><div class="ext-wrap"><small>🌎 Tiendas internacionales</small><button class="ext-btn" id="btnExterior">Ofertas del exterior</button></div>
   <button class="hist-btn" id="instalar" hidden><i data-ic="download"></i>Instalar app</button></div>
 </header>
 <nav class="tabs" id="tabs"></nav>
@@ -374,6 +374,11 @@ function modeloDe(p){
   return (m && n) ? `${p.categoria}|${m}|${n}|${c}` : `${p.categoria}|id|${p.id}`;
 }
 const orden = p => p.descuento_real ?? p.descuento;
+// Id corto del modelo: MISMA cuenta que hid() en scraper/telegram.py (el bot lo usa para encontrar el producto)
+function hid(s){ let a=0x811c9dc5, b=(0x01000193^0x9747b28c)>>>0;
+  for(let i=0;i<s.length;i++){ const c=s.charCodeAt(i); a^=c; a=Math.imul(a,16777619)>>>0; b=Math.imul(b^c,2246822519)>>>0; b^=b>>>15; b>>>=0; }
+  return a.toString(16).padStart(8,"0")+b.toString(16).padStart(8,"0"); }
+const BOT = "RadardeOfertasAr_Bot";
 // Último cambio de precio de la tienda: -1 bajó, 1 subió, 0 sin cambios
 function cambioDe(p){ const h = p.historial||[]; if(h.length<2) return 0; const a=h[h.length-2][1], b=h[h.length-1][1]; return b<a?-1:(b>a?1:0); }
 function pctCambio(p){ const h = p.historial||[]; return h.length<2 ? 0 : Math.round((h[h.length-1][1]/h[h.length-2][1]-1)*100); }
@@ -488,6 +493,7 @@ async function abrirGrupo(key, sel){
     <h2>${esc(modo==="ml"?sinMl(base.nombre):base.nombre)}</h2>
     <div class="acciones">
       <button class="hist-btn" id="mFav">${FAVS[key]?"★ Guardado":"☆ Guardar"}</button>
+      <button class="hist-btn" id="mAlerta">🔔 Avisame si baja</button>
       <button class="hist-btn" id="mShare">${icono("share",15)}Compartir</button>
       <a class="hist-btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${base.nombre} desde ${pesos(ofertas[0].precio)} en ${ofertas[0].tienda_nombre} 👉 ${linkDe(key)}`)}">${icono("msg",15)}WhatsApp</a>
     </div>
@@ -511,6 +517,14 @@ async function abrirGrupo(key, sel){
     const v = modo==="ml" ? Number(b.dataset.sel) : b.dataset.sel; abrirGrupo(key, v); });
   $("#mFav").onclick = () => { const on = toggleFav(key, ofertas[0]); $("#mFav").textContent = on ? "★ Guardado" : "☆ Guardar";
     document.querySelectorAll(`[data-fav="${CSS.escape(key)}"]`).forEach(b=>{ b.classList.toggle("on",on); b.textContent = on?"★":"☆"; }); };
+  $("#mAlerta").onclick = () => {
+    const hoy = Math.round(ofertas[0].precio), sug = Math.max(100, Math.round(hoy*0.9/100)*100);
+    const r = prompt(`Hoy está ${pesos(hoy)}.\n¿A qué precio querés que te avise? (solo el número)`, sug);
+    if(r===null) return;
+    const objetivo = parseInt(String(r).replace(/\D/g,""), 10);
+    if(!objetivo || objetivo<=0){ alert("Poné un número, por ejemplo " + sug); return; }
+    window.open(`https://t.me/${BOT}?start=a${hid(key)}_${objetivo}`, "_blank", "noopener");
+  };
   $("#mShare").onclick = async () => {
     const url = linkDe(key), texto = `${base.nombre} desde ${pesos(ofertas[0].precio)} en ${ofertas[0].tienda_nombre}`;
     try{ if(navigator.share){ await navigator.share({title:"Radar de Ofertas", text:texto, url}); return; } }catch(e){ return; }
