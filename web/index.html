@@ -210,6 +210,7 @@
     .hist-btn{padding:5px 7px;font-size:12px}
     .card.ext{flex-direction:column}
   }
+
 </style>
 <link rel="stylesheet" href="donar.css">
 </head>
@@ -219,7 +220,7 @@
 <header>
   <div><h1><svg class="radar" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#15803d" stroke-width="1.6"><circle cx="12" cy="12" r="10" opacity=".35"/><circle cx="12" cy="12" r="5.5" opacity=".5"/><circle class="onda" cx="12" cy="12" r="10" stroke="#22c55e"/><circle class="onda b2" cx="12" cy="12" r="10" stroke="#22c55e"/><g class="barrido"><path d="M12 12L12 2" stroke="#22c55e" stroke-width="2" stroke-linecap="round"/></g><circle cx="12" cy="12" r="1.6" fill="#15803d" stroke="none"/></svg>Radar de <span>Ofertas</span></h1>
   <div class="meta" id="meta">Cargando…</div></div>
-  <div class="hdr-acc"><div class="ext-wrap"><small>🌎 Tiendas internacionales</small><button class="ext-btn" id="btnExterior">Ofertas del exterior</button></div>
+  <div class="hdr-acc"><div class="donar"><a href="https://cafecito.app/radardeofertasar" target="_blank" rel="noopener">🔋 Recargale la batería al radar</a><small>(espacio para donar y apoyar el proyecto)</small></div><div class="ext-wrap"><small>🌎 Tiendas internacionales</small><button class="ext-btn" id="btnExterior">Ofertas del exterior</button></div>
   <button class="hist-btn" id="instalar" hidden><i data-ic="download"></i>Instalar app</button></div>
 </header>
 <nav class="tabs" id="tabs"></nav>
@@ -271,7 +272,6 @@
 </main>
 <dialog id="hist"><div class="modal" id="histBody"></div></dialog>
 <footer>
-  <div class="donar"><a href="https://cafecito.app/radardeofertasar" target="_blank" rel="noopener">🔋 Recargale la batería al radar</a><small>(espacio para donar y apoyar el proyecto)</small></div>
   Precios tomados automáticamente de las tiendas; pueden cambiar. "Promo real" = el precio está por debajo de lo que la tienda cobró
   en los últimos 30 días, no solo del precio tachado. Verificá siempre en la tienda antes de comprar.
   <br><br><a href="marcas/" style="color:inherit">Marcas y precios</a> · <button class="linkbtn" id="verEstado"><i data-ic="tool"></i>Estado de las tiendas</button>
@@ -803,7 +803,7 @@ fetch("data/indice.json",{cache:"no-store"}).then(r=>r.json()).then(j=>{
   mejorar(document.getElementById('tabs')); mejorar(document.getElementById('subs'));
 })();
 </script>
-<dialog id="elegir"><div class="caja"><b>¿Dónde querés comprar?</b><a id="eg-t" target="_blank" rel="noopener"></a><a id="eg-m" target="_blank" rel="noopener sponsored">★ Ver en Mercado Libre ↗</a><button id="eg-x" type="button">Cancelar</button></dialog>
+<dialog id="elegir"><div class="caja"><b>¿Dónde querés comprar?</b><a id="eg-t" target="_blank" rel="noopener"></a><a id="eg-m" target="_blank" rel="noopener sponsored">★ Ver en Mercado Libre ↗</a><button id="eg-x" type="button">Cancelar</button></div></dialog>
 <script>
 (function(){
   const box = document.getElementById("elegir"), t = document.getElementById("eg-t"), m = document.getElementById("eg-m");
