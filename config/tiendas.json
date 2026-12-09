@@ -20,6 +20,7 @@
     {"id": "vea",         "nombre": "Vea",          "plataforma": "vtex", "url": "https://www.vea.com.ar", "sin_tachado": true, "verificada": true},
     {"id": "dia",         "nombre": "Día",          "plataforma": "vtex", "url": "https://diaonline.supermercadosdia.com.ar", "verificada": true},
     {"id": "masonline",   "nombre": "Más Online (Changomás)", "plataforma": "vtex", "url": "https://www.masonline.com.ar", "verificada": true},
+    {"id": "cordiez",     "nombre": "Cordiez",      "plataforma": "vtex", "url": "https://www.cordiez.com.ar", "verificada": true, "_nota": "Supermercado de Rosario"},
 
     {"id": "naldo",       "nombre": "Naldo",        "plataforma": "vtex", "url": "https://www.naldo.com.ar",                "verificada": true},
     {"id": "oncity",      "nombre": "OnCity",       "plataforma": "vtex", "url": "https://www.oncity.com",                  "verificada": true},
@@ -70,6 +71,8 @@
     {"id": "levis",       "nombre": "Levi's",       "plataforma": "vtex", "url": "https://www.levi.com.ar", "verificada": true},
     {"id": "dionysos",    "nombre": "Dionysos",     "plataforma": "digitalsport", "url": "https://www.digitalsport.com.ar", "ruta": "dionysos", "max_paginas": 10, "verificada": true,
      "_nota": "Streetwear y zapatillas (Rosario). Vende sobre la plataforma de Digital Sport, en /dionysos/"},
+    {"id": "underarmour", "nombre": "Under Armour", "plataforma": "vtex", "url": "https://www.underarmour.com.ar", "verificada": true},
+    {"id": "equus",       "nombre": "Equus",        "plataforma": "vtex", "url": "https://www.equus.com.ar", "verificada": true},
     {"id": "kevingston",  "nombre": "Kevingston",   "plataforma": "vtex", "url": "https://www.kevingston.com", "verificada": false, "_nota": "Desactivada: carga los productos con JavaScript privado"},
     {"id": "rapsodia",    "nombre": "Rapsodia",     "plataforma": "magento", "url": "https://www.rapsodia.com.ar", "marca": "Rapsodia", "max_paginas": 8, "verificada": true},
 
