@@ -1,5 +1,6 @@
 """Digital Sport: buscador /sport78/prods/?search=...&page=N armado desde el servidor (40 por página).
-Cada producto trae data-price (precio actual) y, si está en oferta, .precio_antes (tachado)."""
+Cada producto trae data-price (precio actual) y, si está en oferta, .precio_antes (tachado).
+Otras tiendas que venden sobre esta misma plataforma (ej: Dionysos = /dionysos/) usan la clave "ruta" de tiendas.json."""
 from bs4 import BeautifulSoup
 
 from ..http import get
@@ -34,10 +35,11 @@ def _parsear(html, base):
 
 def scrapear(tienda, cat):
     base = tienda["url"].rstrip("/")
+    ruta = tienda.get("ruta", "sport78")
     vistos, ok = set(), False
     for termino in cat["terminos"]:
         for pagina in range(1, tienda.get("max_paginas", 15) + 1):
-            r = get(f"{base}/sport78/prods/", params={"search": termino, "page": pagina})
+            r = get(f"{base}/{ruta}/prods/", params={"search": termino, "page": pagina})
             if r is None or r.status_code != 200:
                 break
             ok = True

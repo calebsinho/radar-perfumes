@@ -68,8 +68,8 @@
     {"id": "topper",      "nombre": "Topper",       "plataforma": "vtex", "url": "https://www.topper.com.ar",               "verificada": true},
     {"id": "mimo",        "nombre": "Mimo & Co",    "plataforma": "vtex", "url": "https://www.mimo.com.ar", "verificada": true, "_nota": "Ropa de bebés y chicos"},
     {"id": "levis",       "nombre": "Levi's",       "plataforma": "vtex", "url": "https://www.levi.com.ar", "verificada": true},
-    {"id": "dionysos",    "nombre": "Dionysos",     "plataforma": "tiendanube_busqueda", "url": "https://www.dionysos.com.ar", "max_paginas": 10, "verificada": false,
-     "_nota": "Streetwear y zapatillas (Rosario). No pude ver desde acá qué plataforma usa: asumí Tiendanube; si falla se saltea sola"},
+    {"id": "dionysos",    "nombre": "Dionysos",     "plataforma": "digitalsport", "url": "https://www.digitalsport.com.ar", "ruta": "dionysos", "max_paginas": 10, "verificada": true,
+     "_nota": "Streetwear y zapatillas (Rosario). Vende sobre la plataforma de Digital Sport, en /dionysos/"},
     {"id": "kevingston",  "nombre": "Kevingston",   "plataforma": "vtex", "url": "https://www.kevingston.com", "verificada": false, "_nota": "Desactivada: carga los productos con JavaScript privado"},
     {"id": "rapsodia",    "nombre": "Rapsodia",     "plataforma": "magento", "url": "https://www.rapsodia.com.ar", "marca": "Rapsodia", "max_paginas": 8, "verificada": true},
 
