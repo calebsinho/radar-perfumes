@@ -1,12 +1,21 @@
 /* Botón de donación (encabezado): celeste con aura. Se carga desde index.html */
+/* Evita que el brillo animado ensanche la página en el celu (iOS "achica" la pantalla) */
+html,body{max-width:100%;overflow-x:clip}
+@supports not (overflow:clip){html,body{overflow-x:hidden}}
 .hdr-acc{flex-wrap:wrap;align-items:flex-end;justify-content:flex-end;gap:14px 18px}
-.donar{display:flex;flex-direction:column;align-items:center;gap:3px}
+.donar{display:flex;flex-direction:column;align-items:center;gap:3px;max-width:100%}
 .donar a{position:relative;display:inline-flex;align-items:center;gap:8px;background:linear-gradient(180deg,#a5e3ff,#38bdf8);color:#052e4a;font-weight:800;font-size:15px;border:2px solid #e0f6ff;border-radius:999px;padding:10px 20px;text-decoration:none;animation:auraCeleste 1.6s ease-in-out infinite}
 .donar a::before{content:"";position:absolute;inset:-3px;border-radius:999px;border:3px solid rgba(56,189,248,.9);pointer-events:none;animation:ondaCeleste 1.6s ease-out infinite}
 .donar a:hover{transform:scale(1.06)}
 .donar small{font-size:10.5px;color:var(--sub)}
 @keyframes auraCeleste{0%,100%{box-shadow:0 0 12px 3px rgba(56,189,248,.7),0 0 30px 8px rgba(14,165,233,.4)}50%{box-shadow:0 0 24px 9px rgba(125,211,252,1),0 0 58px 20px rgba(14,165,233,.6)}}
 @keyframes ondaCeleste{0%{transform:scale(1);opacity:.95}100%{transform:scale(1.3,1.9);opacity:0}}
+@keyframes auraCelesteMov{0%,100%{box-shadow:0 0 10px 2px rgba(56,189,248,.7),0 0 20px 5px rgba(14,165,233,.4)}50%{box-shadow:0 0 16px 5px rgba(125,211,252,1),0 0 28px 9px rgba(14,165,233,.55)}}
+@keyframes ondaCelesteMov{0%{transform:scale(1);opacity:.95}100%{transform:scale(1.12,1.5);opacity:0}}
+@media (max-width:640px){
+  .donar a{animation-name:auraCelesteMov}
+  .donar a::before{animation-name:ondaCelesteMov}
+}
 @media (min-width:641px){.hdr-acc .donar{margin-bottom:-15px}}
 
 .tg-btn{display:flex;flex-direction:column;align-items:center;text-decoration:none;background:linear-gradient(180deg,#4fc3f7,#229ed9);color:#fff;border-radius:12px;padding:7px 14px;font-weight:800;font-size:14px;box-shadow:0 2px 8px rgba(34,158,217,.35);transition:transform .2s}
