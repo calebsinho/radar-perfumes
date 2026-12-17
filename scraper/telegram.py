@@ -13,7 +13,7 @@ Comandos del bot (se procesan en cada actualización, no al instante):
                          se avisa UNA vez cuando baja a ese precio o menos.
 
 Solo avisa PROMOS REALES (precio por debajo de lo que la tienda cobró los últimos 30 días), nunca el mismo
-producto dos veces salvo que baje todavía más. Si no hay TELEGRAM_TOKEN, no hace nada.
+producto dos veces salvo que baje un 10% más. Si no hay TELEGRAM_TOKEN, no hace nada.
 """
 import os
 import struct
@@ -25,6 +25,14 @@ import requests
 SITIO = os.environ.get("SITIO_URL", "https://calebsinho.github.io/radar-perfumes/")
 MINIMO_DEFECTO = 0.30
 MAX_POR_VUELTA = 8
+# Un producto ya publicado solo se vuelve a mandar si su precio bajó al menos esto desde la última vez (10%).
+# Antes era 3% y cualquier movimiento chico de precio hacía que la misma oferta se repitiera.
+REPETIR_SI_BAJA = 0.10
+
+
+def ya_publicado(precio_anterior, precio):
+    """True si ya se mandó y no bajó lo suficiente como para volver a avisarlo."""
+    return precio_anterior is not None and precio > precio_anterior * (1 - REPETIR_SI_BAJA)
 
 ESQUEMA = """
 CREATE TABLE IF NOT EXISTS tg_chats (chat_id INTEGER PRIMARY KEY, activo INTEGER DEFAULT 1,
@@ -246,8 +254,8 @@ def avisar(con, ofertas, token=None):
                 continue
             k = modelo_de(p)
             ya = con.execute("SELECT precio, fecha FROM tg_enviados WHERE chat_id=? AND modelo=?", (chat, k)).fetchone()
-            if ya and p["precio"] >= ya[0] * 0.97:
-                continue  # ya se lo mandé y no bajó (al menos 3%) desde entonces
+            if ya and ya_publicado(ya[0], p["precio"]):
+                continue  # ya se lo mandé y no bajó (al menos 10%) desde entonces
             try:
                 bot.oferta(chat, p)
             except Exception as e:

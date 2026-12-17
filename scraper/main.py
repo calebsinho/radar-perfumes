@@ -112,6 +112,17 @@ def _cambios(hist):
     return out[-40:]
 
 
+def _oferta_desde(hist):
+    """Cuándo empezó la oferta que se ve hoy: la fecha de la última baja hasta el precio actual (o cuándo
+    apareció el producto, si nunca bajó). Una suba no cuenta como oferta nueva. La web la usa para "Más recientes"."""
+    i = len(hist) - 1
+    while i > 0 and hist[i - 1]["precio"] == hist[-1]["precio"]:
+        i -= 1
+    if i > 0 and hist[i - 1]["precio"] < hist[i]["precio"]:
+        return hist[0]["fecha"]   # el precio actual llegó por una suba: no es una oferta nueva
+    return hist[i]["fecha"]
+
+
 def _analizar_producto(con, f, nombres, oficiales=frozenset()):
     hist60 = db.historial(con, f["id"], dias=60)
     if not hist60:
@@ -144,7 +155,7 @@ def _analizar_producto(con, f, nombres, oficiales=frozenset()):
         "minimo_30d": min(precios), "puntos_historial": len(precios),
         "minimo_historico": len(precios) >= MIN_PUNTOS_HISTORIAL and precio <= min(precios),
         "historial": _cambios(hist60),
-        "desde": hist60[0]["fecha"], "minimo_60d": minimo["precio"], "minimo_60d_fecha": minimo["fecha"],
+        "desde": hist60[0]["fecha"], "oferta_desde": _oferta_desde(hist60), "minimo_60d": minimo["precio"], "minimo_60d_fecha": minimo["fecha"],
         "alertas": alertas, "oficial": oficial,
     }
 

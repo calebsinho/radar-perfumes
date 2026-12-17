@@ -239,6 +239,7 @@
     <select id="orden">
       <option value="desc">Mayor descuento</option><option value="ahorro">Mayor ahorro en $</option>
       <option value="barato">Más barato</option><option value="caro">Más caro</option>
+      <option value="nuevas">Más recientes</option>
     </select>
     <select id="tam" hidden>
       <option value="">Cualquier tamaño</option><option value="30">30 ml o menos</option><option value="50">50 ml</option>
@@ -399,6 +400,7 @@ function agrupar(lista){
     g.mejor = g.ofertas[0];
     g.desc = Math.max(...g.ofertas.map(orden));
     g.ahorro = Math.max(...g.ofertas.map(p=>p.precio_lista-p.precio));
+    g.nueva = Math.max(...g.ofertas.map(p=>Date.parse(p.oferta_desde||p.desde||"")||0));  // "Más recientes": la oferta más nueva del grupo
     g.tiendas = [...new Set(g.ofertas.map(p=>p.tienda_nombre))];
     g.mls = [...new Set(g.ofertas.map(p=>p.ml).filter(Boolean))].sort((a,b)=>a-b);
     g.talles = ordenarTalles(new Set(g.ofertas.flatMap(p=>(p.variantes||[]).filter(Boolean))));
@@ -677,7 +679,7 @@ function filtrar(){
   });
   GRUPOS = agrupar(ofertas);
   VISIBLES = [...GRUPOS.values()];
-  const key = {desc:g=>-g.desc, ahorro:g=>-g.ahorro, barato:g=>g.mejor.precio, caro:g=>-g.mejor.precio}[$("#orden").value];
+  const key = {desc:g=>-g.desc, ahorro:g=>-g.ahorro, barato:g=>g.mejor.precio, caro:g=>-g.mejor.precio, nuevas:g=>-g.nueva}[$("#orden").value];
   VISIBLES.sort((a,b)=>key(a)-key(b));
   PAGINA = 0; $("#grid").innerHTML = ""; pintar();
 }

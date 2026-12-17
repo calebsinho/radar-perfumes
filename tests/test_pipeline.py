@@ -111,6 +111,8 @@ def test_pipeline():
     assert s["historial"][0][0] == s["desde"] and s["historial"][1][0][:10] > s["desde"][:10]
     assert s["minimo_60d"] == 140000 and s["minimo_60d_fecha"] == s["historial"][-1][0]
     assert [h[1] for h in sb["historial"]] == [190000, 190000], sb["historial"]  # sin cambios: primero y último
+    # "Más recientes": la oferta de s empezó con la baja a 140k; sb nunca cambió (cuenta desde que apareció)
+    assert s["oferta_desde"] == s["historial"][1][0] and sb["oferta_desde"] == sb["desde"]
 
     ropa = json.loads((web / "ropa.json").read_text())
     assert len(ropa["productos"]) == 1, "los talles deben agruparse en una sola tarjeta"
@@ -136,3 +138,11 @@ def test_pipeline():
 if __name__ == "__main__":
     test_normalizacion(); print("Normalización y subcategorías OK")
     test_pipeline()
+
+
+def test_oferta_desde_ignora_subas():
+    from scraper.main import _oferta_desde
+    h = lambda *ps: [{"fecha": f"2026-12-{10 + i:02d}T00:00:00+00:00", "precio": x} for i, x in enumerate(ps)]
+    assert _oferta_desde(h(100, 100, 80, 80)) == "2026-12-12T00:00:00+00:00"   # bajó el 12
+    assert _oferta_desde(h(100, 80, 120)) == "2026-12-10T00:00:00+00:00"       # subió: no es oferta nueva
+    assert _oferta_desde(h(90)) == "2026-12-10T00:00:00+00:00"

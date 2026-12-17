@@ -2,13 +2,15 @@
 
 Variables (secrets de GitHub): TELEGRAM_BOT_TOKEN (o TELEGRAM_TOKEN) y TELEGRAM_CHAT_ID (ej: @radardeofertas_ar).
 Opcionales: CANAL_MINIMO (descuento real mínimo, por defecto 0.35) y CANAL_MAX (posts por vuelta, por defecto 4).
-Nunca repite un producto salvo que baje al menos 3% más desde la última vez que se publicó.
+Nunca repite un producto (ni el mismo modelo en otra tienda) salvo que baje al menos 10% más desde la última vez
+que se publicó. Lo publicado queda en la tabla tg_canal de data/precios.db, que el workflow guarda siempre
+(aunque falle otro paso) para que la próxima corrida no vuelva a mandar lo mismo.
 """
 import os
 import time
 from datetime import datetime, timezone
 
-from .telegram import _candidatas, _esc, link
+from .telegram import _candidatas, _esc, link, modelo_de, ya_publicado
 
 
 def _num(nombre, defecto):
@@ -54,20 +56,20 @@ def publicar(con, bot, ofertas):
         return 0
     con.execute("CREATE TABLE IF NOT EXISTS tg_canal (modelo TEXT PRIMARY KEY, precio REAL, fecha TEXT)")
     minimo, tope, n = _num("CANAL_MINIMO", 0.35), int(_num("CANAL_MAX", 4)), 0
-    from .telegram import modelo_de
     for p in _candidatas(ofertas):
         if n >= tope or p["descuento_real"] < minimo:
             break  # están ordenadas de mayor a menor descuento
-        k = modelo_de(p)
-        ya = con.execute("SELECT precio FROM tg_canal WHERE modelo=?", (k,)).fetchone()
-        if ya and p["precio"] >= ya[0] * 0.97:
+        claves = (modelo_de(p), "id|" + p["id"])   # por modelo y por producto exacto (tienda + sku)
+        previo = [r[0] for k in claves for r in con.execute("SELECT precio FROM tg_canal WHERE modelo=?", (k,))]
+        if previo and ya_publicado(min(previo), p["precio"]):
             continue
         try:
             _enviar(bot, canal, p)
         except Exception as e:
             print(f"✗ Telegram (canal {canal}): {e}")
             break
-        con.execute("INSERT OR REPLACE INTO tg_canal VALUES (?,?,?)", (k, p["precio"], datetime.now(timezone.utc).isoformat()))
+        cuando = datetime.now(timezone.utc).isoformat()
+        con.executemany("INSERT OR REPLACE INTO tg_canal VALUES (?,?,?)", [(k, p["precio"], cuando) for k in claves])
         con.commit()
         n += 1
         time.sleep(3)  # Telegram limita ~20 mensajes por minuto a un canal

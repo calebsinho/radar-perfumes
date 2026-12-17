@@ -45,9 +45,14 @@ def test_telegram():
     assert not [t for c, t in f.enviados if c == 222 and t.startswith("🔥")]   # pidió 50% o más
     assert not [t for c, t in f.enviados if c == 333 and t.startswith("🔥")]   # solo perfumes
     assert any(c == 222 and "ahora: 50%" in t for c, t in f.enviados)  # respuesta al comando
-    # segunda vuelta: no repite, salvo que baje 3% o más
+    # segunda vuelta: una baja chica (900 -> 850, ~6%) no alcanza para repetir
     f.enviados = []
     ofertas[1]["precio"] = 850
+    with mock.patch.object(telegram.requests, "post", side_effect=f):
+        telegram.avisar(con, ofertas, token="T")
+    assert not f.enviados, f.enviados
+    # tercera vuelta: bajó 10% o más desde que se mandó (900 -> 800): se vuelve a avisar
+    ofertas[1]["precio"] = 800
     with mock.patch.object(telegram.requests, "post", side_effect=f):
         telegram.avisar(con, ofertas, token="T")
     assert [c for c, t in f.enviados] == [111], f.enviados
@@ -90,3 +95,22 @@ if __name__ == "__main__":
     test_telegram()
     test_alertas()
     print("Telegram OK")
+
+
+def test_canal_no_repite(monkeypatch):
+    """El canal público no vuelve a publicar la misma oferta en corridas siguientes."""
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "@canal")
+    con = sqlite3.connect(":memory:")
+    ofertas = [oferta("a", 0.45, 1000), oferta("c", 0.40, 500, "Remera Puma Ess")]
+    f = Falso([])
+    for _ in range(3):   # tres corridas con las mismas ofertas
+        with mock.patch.object(telegram.requests, "post", side_effect=f), mock.patch("time.sleep"):
+            telegram.avisar(con, ofertas, token="T")
+    canal = [t for c, t in f.enviados if c == "@canal"]
+    assert len(canal) == 2, canal
+    # el mismo producto con otro nombre (otra clave de modelo) tampoco se repite: se reconoce por su id
+    f.enviados = []
+    ofertas[0]["nombre"], ofertas[0]["clave"] = "Puma Court Classic", "puma|court classic||"
+    with mock.patch.object(telegram.requests, "post", side_effect=f), mock.patch("time.sleep"):
+        telegram.avisar(con, ofertas, token="T")
+    assert not [t for c, t in f.enviados if c == "@canal"], f.enviados

@@ -26,7 +26,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
-      - uses: actions/cache@v4
+      # La base (historial de precios + lo ya publicado en Telegram) se restaura y se guarda en pasos separados:
+      # así se guarda SIEMPRE, aunque falle el deploy de Pages. Antes, si fallaba el deploy, la base no se
+      # guardaba y la corrida siguiente volvía a publicar en Telegram las mismas ofertas.
+      - uses: actions/cache/restore@v4
         with:
           path: data/precios.db
           key: precios-${{ github.run_id }}
@@ -39,7 +42,21 @@ jobs:
           ML_CLIENT_SECRET: ${{ secrets.ML_CLIENT_SECRET }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('data/precios.db') != ''
+        with:
+          path: data/precios.db
+          key: precios-${{ github.run_id }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web
-      - uses: actions/deploy-pages@v4
+      # A veces GitHub todavía no "ve" el artefacto recién subido y el deploy falla con
+      # "No artifacts named github-pages were found". Se espera un poco y, si falla igual, se reintenta.
+      - run: sleep 20
+      - id: deploy1
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deploy1.outcome == 'failure'
+        run: sleep 90
+      - if: steps.deploy1.outcome == 'failure'
+        uses: actions/deploy-pages@v4
