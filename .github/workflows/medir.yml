@@ -25,6 +25,12 @@ jobs:
           key: precios-medir-${{ github.run_id }}
           restore-keys: precios-
       - run: ls -la data
+      # 1ra vuelta: la base todavía no tiene tiempos guardados (orden de la config)
+      - run: python -m scraper.main
+        env:
+          PYTHONUNBUFFERED: "1"
+          DHGATE_FEED_URL: ${{ secrets.DHGATE_FEED_URL }}
+      # 2da vuelta: ya arranca primero las búsquedas más lentas
       - run: python -m scraper.main
         env:
           PYTHONUNBUFFERED: "1"

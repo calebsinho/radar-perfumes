@@ -11,12 +11,14 @@ Ojo: en ML hay muchísimas réplicas y "símil". Por eso por defecto solo se tom
 tiendas oficiales (official_store_id) y se descartan títulos con palabras sospechosas.
 """
 import os
+import threading
 
 import requests
 
 from ..http import get
 
 _TOKEN = {}
+_CANDADO = threading.Lock()  # dos categorías pueden correr a la vez: el token se pide una sola vez
 _BLOQUEADO = {}
 
 PALABRAS_REPLICA = ["simil", "símil", "replica", "réplica", "inspirado", "alternativo", "contratipo", "1.1", "aaa"]
@@ -24,6 +26,11 @@ PALABRAS_REPLICA = ["simil", "símil", "replica", "réplica", "inspirado", "alte
 
 def obtener_token():
     """Token de la app (client_credentials) o de usuario (código de autorización). Una sola vez por corrida."""
+    with _CANDADO:
+        return _obtener_token()
+
+
+def _obtener_token():
     if "t" in _TOKEN:
         return _TOKEN["t"]
     token = os.environ.get("ML_TOKEN", "").strip()

@@ -11,7 +11,7 @@ import statistics
 import time
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 from . import db, iconos, telegram
@@ -43,36 +43,33 @@ def id_producto(cat_id, tienda_id, sku):
     return f"{tienda_id}:{sku}" if cat_id == "perfumes" else f"{cat_id}:{tienda_id}:{sku}"
 
 
-def _scrapear_tienda(tienda, cats):
-    """Corre en su propio hilo: una tienda, todas sus categorías."""
-    salida, resumen, errores, tiempos = [], {}, {}, {}
-    for cat in cats:
-        n = 0
-        t0, q0 = time.time(), pedidos()
-        try:
-            for p in ADAPTADORES[tienda["plataforma"]].scrapear(tienda, cat):
-                if not pasa_filtro(p, cat["filtro"]):
-                    continue
-                if p["precio"] >= 90_000_000:            # precio "de relleno" de vendedores de marketplace ($99.999.999)
-                    continue
-                if p["precio_lista"] > p["precio"] * 9:   # tachado imposible (>89% OFF): error de lectura, se ignora
-                    p["precio_lista"] = p["precio"]
-                p.update({
-                    "id": id_producto(cat["id"], tienda["id"], p.pop("sku")),
-                    "tienda": tienda["id"], "categoria": cat["id"],
-                    "subcategoria": subcategoria(p, cat.get("subcategorias")),
-                    "clave": clave(p["nombre"], p["marca"]), "ml": mililitros(p["nombre"]),
-                })
-                salida.append(p)
-                n += 1
-        except Exception as e:  # una tienda caída no frena al resto
-            errores[cat["id"]] = f"{type(e).__name__}: {e}"[:200]
-        resumen[cat["id"]] = n
-        tiempos[cat["id"]] = (round(time.time() - t0), pedidos() - q0)
-    detalle = ", ".join(f"{k} {v}" + (f" ✗ {errores[k]}" if k in errores else "") for k, v in resumen.items())
-    print(f"{'✓' if any(resumen.values()) else '✗'} {tienda['nombre']}: {detalle}", flush=True)
-    print("  ⏱ " + ", ".join(f"{k} {s}s/{q} pedidos" for k, (s, q) in tiempos.items()), flush=True)
-    return tienda["id"], salida, resumen, errores
+HILOS = 16            # cuántas búsquedas (tienda + categoría) corren a la vez
+POR_TIENDA = 2        # como mucho 2 categorías de la misma tienda a la vez, para no saturarla
+
+
+def _scrapear_categoria(tienda, cat):
+    """Corre en su propio hilo: una tienda en una categoría."""
+    salida, n, error = [], 0, None
+    t0, q0 = time.time(), pedidos()
+    try:
+        for p in ADAPTADORES[tienda["plataforma"]].scrapear(tienda, cat):
+            if not pasa_filtro(p, cat["filtro"]):
+                continue
+            if p["precio"] >= 90_000_000:            # precio "de relleno" de vendedores de marketplace ($99.999.999)
+                continue
+            if p["precio_lista"] > p["precio"] * 9:   # tachado imposible (>89% OFF): error de lectura, se ignora
+                p["precio_lista"] = p["precio"]
+            p.update({
+                "id": id_producto(cat["id"], tienda["id"], p.pop("sku")),
+                "tienda": tienda["id"], "categoria": cat["id"],
+                "subcategoria": subcategoria(p, cat.get("subcategorias")),
+                "clave": clave(p["nombre"], p["marca"]), "ml": mililitros(p["nombre"]),
+            })
+            salida.append(p)
+            n += 1
+    except Exception as e:  # una tienda caída no frena al resto
+        error = f"{type(e).__name__}: {e}"[:200]
+    return salida, n, error, time.time() - t0, pedidos() - q0
 
 
 def scrapear(tiendas, cats, solo_cat=None, solo_tienda=None):
@@ -86,17 +83,54 @@ def scrapear(tiendas, cats, solo_cat=None, solo_tienda=None):
             if tid in tiendas and (not solo_tienda or tid == solo_tienda):
                 trabajos[tid].append(c)
 
+    # Cada tienda+categoría es un trabajo aparte. Primero arrancan los que más tardaron la vez anterior
+    # (así los largos no quedan para el final); los que nunca corrieron van primero.
+    anteriores = {(r["tienda"], r["categoria"]): r["segundos"] for r in con.execute("SELECT * FROM tiempos")}
+    pendientes = sorted(((tid, c) for tid, cs in trabajos.items() for c in cs),
+                        key=lambda tc: -anteriores.get((tc[0], tc[1]["id"]), float("inf")))
+    faltan = {tid: len(cs) for tid, cs in trabajos.items()}
+    activos = defaultdict(int)   # tienda -> categorías corriendo ahora
+    resultados = defaultdict(dict)
+
     vistos, resumen, estado = set(), defaultdict(dict), []
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        for tid, productos, res, errs in pool.map(lambda kv: _scrapear_tienda(tiendas[kv[0]], kv[1]), trabajos.items()):
-            estado.append({"tienda": tiendas[tid]["nombre"], "plataforma": tiendas[tid]["plataforma"],
-                           "productos": sum(res.values()), "errores": errs})
+    with ThreadPoolExecutor(max_workers=HILOS) as pool:
+        corriendo = {}
+
+        def lanzar():
+            for tc in list(pendientes):
+                if len(corriendo) >= HILOS:
+                    return
+                tid, c = tc
+                if activos[tid] < POR_TIENDA:
+                    pendientes.remove(tc)
+                    activos[tid] += 1
+                    corriendo[pool.submit(_scrapear_categoria, tiendas[tid], c)] = (tid, c["id"])
+
+        lanzar()
+        while corriendo:
+            listo = next(as_completed(corriendo))
+            tid, cid = corriendo.pop(listo)
+            activos[tid] -= 1
+            lanzar()
+            productos, n, error, segundos, n_pedidos = listo.result()
             for p in productos:
                 db.guardar(con, p, fecha)
                 vistos.add(p["id"])
-            for cid, n in res.items():
-                resumen[cid][tid] = n
+            con.execute("INSERT OR REPLACE INTO tiempos VALUES (?,?,?)", (tid, cid, round(segundos, 1)))
             con.commit()
+            resumen[cid][tid] = n
+            resultados[tid][cid] = (n, error, round(segundos), n_pedidos)
+            faltan[tid] -= 1
+            if faltan[tid]:
+                continue
+            # La tienda terminó todas sus categorías: misma línea de diagnóstico que antes
+            res = {c["id"]: resultados[tid][c["id"]] for c in trabajos[tid]}
+            errs = {k: v[1] for k, v in res.items() if v[1]}
+            detalle = ", ".join(f"{k} {v[0]}" + (f" ✗ {v[1]}" if v[1] else "") for k, v in res.items())
+            print(f"{'✓' if any(v[0] for v in res.values()) else '✗'} {tiendas[tid]['nombre']}: {detalle}", flush=True)
+            print("  ⏱ " + ", ".join(f"{k} {v[2]}s/{v[3]} pedidos" for k, v in res.items()), flush=True)
+            estado.append({"tienda": tiendas[tid]["nombre"], "plataforma": tiendas[tid]["plataforma"],
+                           "productos": sum(v[0] for v in res.values()), "errores": errs})
     # Diagnóstico por tienda: queda en el log y en web/data/estado.json
     destino = RAIZ / "web" / "data"
     destino.mkdir(parents=True, exist_ok=True)

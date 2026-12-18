@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS precios (
 );
 CREATE INDEX IF NOT EXISTS idx_precios ON precios(producto_id, fecha);
 CREATE INDEX IF NOT EXISTS idx_clave ON productos(clave);
+-- cuánto tardó cada tienda+categoría la última vez (para arrancar primero las más lentas)
+CREATE TABLE IF NOT EXISTS tiempos (tienda TEXT, categoria TEXT, segundos REAL, PRIMARY KEY (tienda, categoria));
 """
 
 
