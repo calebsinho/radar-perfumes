@@ -1,8 +1,10 @@
 name: Actualizar ofertas
 
 on:
+  # Cada 30 minutos (a las :17 y :47 UTC) la lanza el workflow "Reloj del Radar" (reloj.yml):
+  # el horario programado de GitHub salteaba la mitad de las corridas. Este queda de respaldo cada 6 horas.
   schedule:
-    - cron: "17,47 * * * *"   # cada 30 minutos
+    - cron: "17 */6 * * *"
   workflow_dispatch:
 
 permissions:

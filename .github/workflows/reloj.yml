@@ -1,0 +1,56 @@
+name: Reloj del Radar
+
+# GitHub saltea horarios programados cuando está cargado (con "cada 30 min" corría ~1 vez por hora).
+# Este reloj queda despierto unas 5 h 40 min y lanza "Actualizar ofertas" justo a las :17 y :47 (UTC),
+# salvo que ya haya una corrida en marcha o en cola. Al terminar se vuelve a lanzar a sí mismo.
+# No necesita ningún token aparte: GITHUB_TOKEN puede lanzar workflows a mano (workflow_dispatch).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "3 */6 * * *"   # respaldo: si el reloj se cortó por algo, lo vuelve a arrancar
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: reloj
+  cancel-in-progress: false
+
+jobs:
+  reloj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - name: Lanzar "Actualizar ofertas" a las :17 y :47
+        run: |
+          fin=$(( $(date +%s) + 340*60 ))
+          while :; do
+            m=$(date -u +%-M); s=$(date -u +%-S)
+            if   [ "$m" -lt 17 ]; then espera=$(( (17 - m) * 60 - s ))
+            elif [ "$m" -lt 47 ]; then espera=$(( (47 - m) * 60 - s ))
+            else                       espera=$(( (77 - m) * 60 - s )); fi
+            [ $(( $(date +%s) + espera )) -gt "$fin" ] && break
+            sleep "$espera"
+            activas=$(gh api "repos/$REPO/actions/workflows/actualizar.yml/runs?per_page=20" \
+                        --jq '[.workflow_runs[] | select(.status != "completed")] | length' || echo 0)
+            if [ "$activas" = "0" ]; then
+              gh api -X POST "repos/$REPO/actions/workflows/actualizar.yml/dispatches" -f ref=main \
+                && echo "$(date -u +%H:%M) UTC: corrida lanzada" || echo "$(date -u +%H:%M) UTC: no se pudo lanzar"
+            else
+              echo "$(date -u +%H:%M) UTC: ya hay una corrida en marcha o en cola, no se lanza otra"
+            fi
+          done
+      - name: Volver a lanzar el reloj
+        if: always()
+        run: |
+          esperando=$(gh api "repos/$REPO/actions/workflows/reloj.yml/runs?per_page=10" \
+                        --jq '[.workflow_runs[] | select(.status != "completed" and .id != ${{ github.run_id }})] | length' || echo 0)
+          if [ "$esperando" = "0" ]; then
+            gh api -X POST "repos/$REPO/actions/workflows/reloj.yml/dispatches" -f ref=main
+          else
+            echo "ya hay otro reloj en cola"
+          fi
