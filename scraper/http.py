@@ -13,6 +13,11 @@ HEADERS = {
 _local = threading.local()  # una sesión por hilo (cada tienda corre en su propio hilo)
 
 
+def pedidos():
+    """Cuántos pedidos hizo este hilo (para el diagnóstico de tiempos)."""
+    return getattr(_local, "n", 0)
+
+
 def _session():
     if not hasattr(_local, "s"):
         _local.s = requests.Session()
@@ -23,6 +28,7 @@ def _session():
 def get(url, params=None, headers=None, reintentos=3, pausa=0.6):
     """GET con reintentos y una pausa entre pedidos para no saturar a las tiendas."""
     for intento in range(reintentos):
+        _local.n = getattr(_local, "n", 0) + 1
         try:
             r = _session().get(url, params=params, headers=headers, timeout=25)
             time.sleep(pausa)

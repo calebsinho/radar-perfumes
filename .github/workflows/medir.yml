@@ -1,0 +1,31 @@
+# SOLO PARA MEDIR TIEMPOS en la rama de prueba: no publica en Telegram, no despliega la web y no guarda la base.
+name: Medir tiempos (prueba)
+on:
+  push:
+    branches: [claude/project-thread-jox0xa]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: medir
+  cancel-in-progress: true
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/precios.db
+          key: precios-medir-${{ github.run_id }}
+          restore-keys: precios-
+      - run: ls -la data
+      - run: python -m scraper.main
+        env:
+          PYTHONUNBUFFERED: "1"
+          DHGATE_FEED_URL: ${{ secrets.DHGATE_FEED_URL }}

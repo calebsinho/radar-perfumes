@@ -8,12 +8,14 @@ Uso:
 import argparse
 import json
 import statistics
+import time
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from . import db, iconos, telegram
+from .http import pedidos
 from .adapters import (compragamer, digitalsport, fullh4rd, gezatek, magento, maximus, megatone, mercadolibre, sfcc, sfcc_pwa,
                        shopify, tiendanube, tiendanube_busqueda, vaypol, vtex)
 from .normalizar import clave, mililitros, pasa_filtro, subcategoria
@@ -43,9 +45,10 @@ def id_producto(cat_id, tienda_id, sku):
 
 def _scrapear_tienda(tienda, cats):
     """Corre en su propio hilo: una tienda, todas sus categorías."""
-    salida, resumen, errores = [], {}, {}
+    salida, resumen, errores, tiempos = [], {}, {}, {}
     for cat in cats:
         n = 0
+        t0, q0 = time.time(), pedidos()
         try:
             for p in ADAPTADORES[tienda["plataforma"]].scrapear(tienda, cat):
                 if not pasa_filtro(p, cat["filtro"]):
@@ -65,8 +68,10 @@ def _scrapear_tienda(tienda, cats):
         except Exception as e:  # una tienda caída no frena al resto
             errores[cat["id"]] = f"{type(e).__name__}: {e}"[:200]
         resumen[cat["id"]] = n
+        tiempos[cat["id"]] = (round(time.time() - t0), pedidos() - q0)
     detalle = ", ".join(f"{k} {v}" + (f" ✗ {errores[k]}" if k in errores else "") for k, v in resumen.items())
-    print(f"{'✓' if any(resumen.values()) else '✗'} {tienda['nombre']}: {detalle}")
+    print(f"{'✓' if any(resumen.values()) else '✗'} {tienda['nombre']}: {detalle}", flush=True)
+    print("  ⏱ " + ", ".join(f"{k} {s}s/{q} pedidos" for k, (s, q) in tiempos.items()), flush=True)
     return tienda["id"], salida, resumen, errores
 
 
@@ -260,24 +265,35 @@ def main():
     ap.add_argument("--config", default=str(RAIZ / "config"))
     args = ap.parse_args()
     tiendas, cats = cargar_config(args.config)
+    t0 = time.time()
+
+    def marca(paso):
+        print(f"⏱ {paso}: {round(time.time() - t0)}s desde el inicio", flush=True)
+
     iconos.escribir(RAIZ / "web")
     con, vistos, resumen, fecha = scrapear(tiendas, cats, args.categoria, args.tienda)
+    marca("scrapear")
     todas = analizar(con, vistos, tiendas, cats, fecha, resumen)
+    marca("analizar")
     try:
         telegram.avisar(con, todas)
     except Exception as e:  # un problema con Telegram nunca frena la actualización de la web
         print(f"✗ Telegram: {e}")
+    marca("telegram")
     try:
         from . import seo
         seo.generar(todas, RAIZ / "web", fecha)   # páginas por marca + sitemap para Google
     except Exception as e:
         print(f"✗ SEO: {e}")
+    marca("seo")
     try:
         from . import exterior
         exterior.main()   # productos del exterior (si hay feed configurado); nunca frena lo demás
     except Exception as e:
         print(f"✗ Exterior: {e}")
+    marca("exterior")
     db.podar(con)
+    marca("podar")
 
 
 if __name__ == "__main__":
