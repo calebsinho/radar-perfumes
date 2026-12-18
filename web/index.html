@@ -728,12 +728,12 @@ $("#verEstado").addEventListener("click", async ()=>{
   $("#hist").showModal();
 });
 $("#hist").addEventListener("click",e=>{ if(e.target.id==="hist") e.target.close(); });
-// Reloj: GitHub arranca el robot cada 2 h (a las :17 de las horas pares UTC) pero casi siempre con atraso.
+// Reloj: GitHub arranca el robot cada 30 min (a las :17 y :47 de cada hora UTC) pero casi siempre con atraso.
 // Se estima la próxima con el atraso y la duración REALES de la última vuelta (indice.json: generado/terminado).
-const CADA = 2*3600e3, MIN = 60e3;
+const CADA = 30*60e3, MIN = 60e3;
 const dos = n => String(n).padStart(2,"0");
 function hace(ms){ const m=Math.round(ms/60000); return m<1?"recién":m<60?`hace ${m} min`:`hace ${Math.floor(m/60)} h ${dos(m%60)} min`; }
-function turnoAntes(t){ const d=new Date(t); const s=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),d.getUTCHours()-d.getUTCHours()%2,17); return s>t ? s-CADA : s; }
+function turnoAntes(t){ const d=new Date(t); const s=Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate(),d.getUTCHours(),d.getUTCMinutes()>=47?47:17); return s>t ? s-CADA : s; }
 function proximaPublicacion(ahora){
   let p;
   if(GENERADO){
@@ -742,7 +742,7 @@ function proximaPublicacion(ahora){
     const dura = TERMINADO ? Math.max(3*MIN, TERMINADO - GENERADO) : 11*MIN;
     p = turno + CADA + atraso + dura + 2*MIN;                              // + ~2 min de publicación
   } else p = turnoAntes(ahora) + CADA + 30*MIN;
-  while(p < ahora - 50*MIN) p += CADA;                                    // si se saltearon vueltas, la siguiente
+  while(p < ahora - 20*MIN) p += CADA;                                    // si se saltearon vueltas, la siguiente
   return p;
 }
 function tickReloj(){

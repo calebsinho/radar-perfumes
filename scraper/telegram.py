@@ -3,7 +3,7 @@
 Cómo se usa (una sola vez):
   1. En Telegram, hablale a @BotFather → /newbot → te da un TOKEN.
   2. En GitHub: Settings → Secrets and variables → Actions → New secret: TELEGRAM_TOKEN = ese token.
-  3. Mandale /start a tu bot. En la próxima actualización (cada 2 h) queda suscripto y empiezan los avisos.
+  3. Mandale /start a tu bot. En la próxima actualización (cada 30 min) queda suscripto y empiezan los avisos.
 
 Comandos del bot (se procesan en cada actualización, no al instante):
   /start          suscribirse            /stop       dejar de recibir
@@ -49,7 +49,7 @@ AYUDA = ("📡 <b>Radar de Ofertas</b>\n\nTe aviso cuando aparece una <b>promo r
          "/minimo 40 → solo ofertas de 40% o más (ahora: {minimo}%)\n"
          "/buscar zapatillas nike → solo lo que contenga esas palabras (ahora: {buscar})\n"
          "/buscar → volver a avisar de todo\n/stop → dejar de recibir\n\n"
-         "⏱ Reviso cada 2 horas, así que las respuestas pueden tardar un rato.\n{sitio}")
+         "⏱ Reviso cada 30 minutos, así que las respuestas pueden tardar un rato.\n{sitio}")
 
 
 def _sin_tildes(s):
@@ -173,7 +173,7 @@ def _crear_alerta(con, bot, chat, payload, ofertas):
     hoy = ("Ya está a ese precio o menos: te lo mando en la próxima revisión."
            if mejor["precio"] <= objetivo else f"Hoy está {pesos(mejor['precio'])}.")
     bot.texto(chat, f"🔔 Listo. Te aviso una vez cuando <b>{_esc(mejor['nombre'])}</b> baje a "
-                    f"<b>{pesos(objetivo)}</b> o menos.\n{hoy}\n\n(Reviso cada 2 horas. Para recibir también las promos "
+                    f"<b>{pesos(objetivo)}</b> o menos.\n{hoy}\n\n(Reviso cada 30 minutos. Para recibir también las promos "
                     f"reales del día mandá /start.)")
 
 
