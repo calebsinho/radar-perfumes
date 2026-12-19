@@ -8,7 +8,7 @@ que se publicó. Lo publicado queda en la tabla tg_canal de data/precios.db, que
 """
 import os
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from .telegram import _candidatas, _esc, link, modelo_de, ya_publicado
 
@@ -50,12 +50,29 @@ def _enviar(bot, canal, p):
     return bot.texto(canal, txt)
 
 
+# Categorías con tope de publicaciones por marca en el día (hora de Córdoba). El resto, sin tope.
+TOPE_MARCA_DIA = {"maquillaje": 2}
+CORDOBA = timezone(timedelta(hours=-3))
+
+
+def _por_marca_hoy(con, categoria):
+    """Cuántas publicaciones lleva hoy cada marca de esa categoría."""
+    hoy = datetime.now(CORDOBA).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc).isoformat()
+    cuenta = {}
+    for (modelo,) in con.execute("SELECT modelo FROM tg_canal WHERE fecha >= ? AND modelo LIKE ?", (hoy, categoria + "|%")):
+        partes = modelo.split("|")
+        if len(partes) > 1 and partes[1] and partes[1] != "id":
+            cuenta[partes[1]] = cuenta.get(partes[1], 0) + 1
+    return cuenta
+
+
 def publicar(con, bot, ofertas):
     canal = _canal()
     if not canal:
         return 0
     con.execute("CREATE TABLE IF NOT EXISTS tg_canal (modelo TEXT PRIMARY KEY, precio REAL, fecha TEXT)")
     minimo, tope, n = _num("CANAL_MINIMO", 0.35), int(_num("CANAL_MAX", 4)), 0
+    hoy = {cat: _por_marca_hoy(con, cat) for cat in TOPE_MARCA_DIA}
     for p in _candidatas(ofertas):
         if n >= tope or p["descuento_real"] < minimo:
             break  # están ordenadas de mayor a menor descuento
@@ -63,6 +80,9 @@ def publicar(con, bot, ofertas):
         previo = [r[0] for k in claves for r in con.execute("SELECT precio FROM tg_canal WHERE modelo=?", (k,))]
         if previo and ya_publicado(min(previo), p["precio"]):
             continue
+        marca = (p.get("clave") or "").split("|")[0]
+        if p["categoria"] in hoy and marca and hoy[p["categoria"]].get(marca, 0) >= TOPE_MARCA_DIA[p["categoria"]]:
+            continue  # esa marca ya tuvo sus publicaciones de hoy en esta categoría
         try:
             _enviar(bot, canal, p)
         except Exception as e:
@@ -72,6 +92,9 @@ def publicar(con, bot, ofertas):
         con.executemany("INSERT OR REPLACE INTO tg_canal VALUES (?,?,?)", [(k, p["precio"], cuando) for k in claves])
         con.commit()
         n += 1
+        if p["categoria"] in hoy and marca:
+            hoy[p["categoria"]][marca] = hoy[p["categoria"]].get(marca, 0) + 1
+        print(f"  → canal: {p['categoria']} · {p.get('marca') or '-'} · {p['nombre'][:60]} · -{round(p['descuento_real'] * 100)}% real")
         time.sleep(3)  # Telegram limita ~20 mensajes por minuto a un canal
     print(f"✓ Telegram canal: {n} publicaciones")
     return n

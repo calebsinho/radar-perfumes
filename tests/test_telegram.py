@@ -114,3 +114,24 @@ def test_canal_no_repite(monkeypatch):
     with mock.patch.object(telegram.requests, "post", side_effect=f), mock.patch("time.sleep"):
         telegram.avisar(con, ofertas, token="T")
     assert not [t for c, t in f.enviados if c == "@canal"], f.enviados
+
+
+def _maq(id_, marca, desc_real, categoria="maquillaje"):
+    p = oferta(id_, desc_real, 1000, f"Base {marca} {id_}")
+    p.update({"marca": marca, "categoria": categoria, "clave": f"{marca.lower()}|base {id_}||"})
+    return p
+
+
+def test_canal_maquillaje_2_por_marca_en_el_dia(monkeypatch):
+    """En maquillaje, una misma marca sale como mucho 2 veces por día; las otras categorías no tienen tope."""
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "@canal")
+    con = sqlite3.connect(":memory:")
+    ofertas = ([_maq(f"m{i}", "Maybelline", 0.60 - i / 100) for i in range(6)]
+               + [_maq(f"r{i}", "Puma", 0.50 - i / 100, "ropa") for i in range(6)])
+    f = Falso([])
+    for _ in range(3):   # tres corridas en el mismo día
+        with mock.patch.object(telegram.requests, "post", side_effect=f), mock.patch("time.sleep"):
+            telegram.avisar(con, ofertas, token="T")
+    canal = [t for c, t in f.enviados if c == "@canal"]
+    assert sum("Base Maybelline" in t for t in canal) == 2, canal
+    assert sum("Base Puma" in t for t in canal) == 6, canal
