@@ -52,12 +52,32 @@ def _enviar(bot, canal, p):
 
 # Categorías con tope de publicaciones por marca en el día (hora de Córdoba). El resto, sin tope.
 TOPE_MARCA_DIA = {"maquillaje": 2}
+# Tiendas con tope de publicaciones en el día, en cualquier categoría (Pigmento tenía todo al 40% y llenaba el canal)
+TOPE_TIENDA_DIA = {"pigmento": 2}
 CORDOBA = timezone(timedelta(hours=-3))
+
+
+def _desde_hoy():
+    return datetime.now(CORDOBA).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc).isoformat()
+
+
+def _tienda_de_id(pid):
+    """'pigmento:123' (perfumes) o 'maquillaje:pigmento:123' -> 'pigmento'."""
+    partes = pid.split(":")
+    return partes[0] if len(partes) == 2 else (partes[1] if len(partes) > 2 else "")
+
+
+def _por_tienda_hoy(con):
+    cuenta = {}
+    for (modelo,) in con.execute("SELECT modelo FROM tg_canal WHERE fecha >= ? AND modelo LIKE 'id|%'", (_desde_hoy(),)):
+        t = _tienda_de_id(modelo[3:])
+        cuenta[t] = cuenta.get(t, 0) + 1
+    return cuenta
 
 
 def _por_marca_hoy(con, categoria):
     """Cuántas publicaciones lleva hoy cada marca de esa categoría."""
-    hoy = datetime.now(CORDOBA).replace(hour=0, minute=0, second=0, microsecond=0).astimezone(timezone.utc).isoformat()
+    hoy = _desde_hoy()
     cuenta = {}
     for (modelo,) in con.execute("SELECT modelo FROM tg_canal WHERE fecha >= ? AND modelo LIKE ?", (hoy, categoria + "|%")):
         partes = modelo.split("|")
@@ -73,6 +93,7 @@ def publicar(con, bot, ofertas):
     con.execute("CREATE TABLE IF NOT EXISTS tg_canal (modelo TEXT PRIMARY KEY, precio REAL, fecha TEXT)")
     minimo, tope, n = _num("CANAL_MINIMO", 0.35), int(_num("CANAL_MAX", 4)), 0
     hoy = {cat: _por_marca_hoy(con, cat) for cat in TOPE_MARCA_DIA}
+    tiendas_hoy = _por_tienda_hoy(con)
     for p in _candidatas(ofertas):
         if n >= tope or p["descuento_real"] < minimo:
             break  # están ordenadas de mayor a menor descuento
@@ -83,6 +104,9 @@ def publicar(con, bot, ofertas):
         marca = (p.get("clave") or "").split("|")[0]
         if p["categoria"] in hoy and marca and hoy[p["categoria"]].get(marca, 0) >= TOPE_MARCA_DIA[p["categoria"]]:
             continue  # esa marca ya tuvo sus publicaciones de hoy en esta categoría
+        tienda = p.get("tienda") or _tienda_de_id(p["id"])
+        if tienda in TOPE_TIENDA_DIA and tiendas_hoy.get(tienda, 0) >= TOPE_TIENDA_DIA[tienda]:
+            continue  # esa tienda ya tuvo sus publicaciones de hoy
         try:
             _enviar(bot, canal, p)
         except Exception as e:
@@ -94,7 +118,8 @@ def publicar(con, bot, ofertas):
         n += 1
         if p["categoria"] in hoy and marca:
             hoy[p["categoria"]][marca] = hoy[p["categoria"]].get(marca, 0) + 1
-        print(f"  → canal: {p['categoria']} · {p.get('marca') or '-'} · {p['nombre'][:60]} · -{round(p['descuento_real'] * 100)}% real")
+        tiendas_hoy[tienda] = tiendas_hoy.get(tienda, 0) + 1
+        print(f"  → canal: {p['categoria']} · {p.get('marca') or '-'} · {p['nombre'][:60]} · -{round(p['descuento_real'] * 100)}% real · {p['tienda_nombre']}")
         time.sleep(3)  # Telegram limita ~20 mensajes por minuto a un canal
     print(f"✓ Telegram canal: {n} publicaciones")
     return n

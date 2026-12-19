@@ -135,3 +135,22 @@ def test_canal_maquillaje_2_por_marca_en_el_dia(monkeypatch):
     canal = [t for c, t in f.enviados if c == "@canal"]
     assert sum("Base Maybelline" in t for t in canal) == 2, canal
     assert sum("Base Puma" in t for t in canal) == 6, canal
+
+
+def test_canal_pigmento_2_por_dia(monkeypatch):
+    """Pigmento sale como mucho 2 veces por día en el canal, sea cual sea la marca o la categoría."""
+    monkeypatch.setenv("TELEGRAM_CHAT_ID", "@canal")
+    con = sqlite3.connect(":memory:")
+    ofertas = []
+    for i, marca in enumerate(["Risque", "Shiseido", "Mine", "Dior"]):
+        p = _maq(f"maquillaje:pigmento:{i}", marca, 0.60 - i / 100, "maquillaje" if i < 3 else "perfumes")
+        p.update({"tienda": "pigmento", "tienda_nombre": "Pigmento"})
+        ofertas.append(p)
+    ofertas += [_maq(f"o{i}", f"Otra{i}", 0.40 - i / 100) for i in range(4)]
+    f = Falso([])
+    for _ in range(2):
+        with mock.patch.object(telegram.requests, "post", side_effect=f), mock.patch("time.sleep"):
+            telegram.avisar(con, ofertas, token="T")
+    canal = [t for c, t in f.enviados if c == "@canal"]
+    assert sum("Pigmento" in t for t in canal) == 2, canal
+    assert len(canal) == 6, canal
