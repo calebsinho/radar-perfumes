@@ -1,7 +1,7 @@
 """Publica las mejores promos reales en el canal público de Telegram.
 
 Variables (secrets de GitHub): TELEGRAM_BOT_TOKEN (o TELEGRAM_TOKEN) y TELEGRAM_CHAT_ID (ej: @radardeofertas_ar).
-Opcionales: CANAL_MINIMO (descuento real mínimo, por defecto 0.35) y CANAL_MAX (posts por vuelta, por defecto 4).
+Opcionales: CANAL_MINIMO (descuento real mínimo, por defecto 0.30) y CANAL_MAX (posts por vuelta, por defecto 4).
 Nunca repite un producto (ni el mismo modelo en otra tienda) salvo que baje al menos 10% más desde la última vez
 que se publicó. Lo publicado queda en la tabla tg_canal de data/precios.db, que el workflow guarda siempre
 (aunque falle otro paso) para que la próxima corrida no vuelva a mandar lo mismo.
@@ -91,7 +91,7 @@ def publicar(con, bot, ofertas):
     if not canal:
         return 0
     con.execute("CREATE TABLE IF NOT EXISTS tg_canal (modelo TEXT PRIMARY KEY, precio REAL, fecha TEXT)")
-    minimo, tope, n = _num("CANAL_MINIMO", 0.35), int(_num("CANAL_MAX", 4)), 0
+    minimo, tope, n = _num("CANAL_MINIMO", 0.30), int(_num("CANAL_MAX", 4)), 0
     hoy = {cat: _por_marca_hoy(con, cat) for cat in TOPE_MARCA_DIA}
     tiendas_hoy = _por_tienda_hoy(con)
     for p in _candidatas(ofertas):
