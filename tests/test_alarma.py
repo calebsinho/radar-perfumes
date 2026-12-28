@@ -28,7 +28,7 @@ def test_alarma(monkeypatch):
     assert len(ntfy) == 2 and ntfy[0]["priority"] == 5 and ntfy[0]["topic"] == "secreto123" and "-90%" in ntfy[0]["title"]
     assert "verificá" in ntfy[1]["message"]
     tg = [kw["json"] for u, kw in llamadas if "api.telegram.org" in u]
-    assert len(tg) == 10 and all(t["chat_id"] == "42" for t in tg)   # 5 mensajes por oferta
+    assert len(tg) == 40 and all(t["chat_id"] == "42" for t in tg)   # 20 mensajes por oferta
     llamadas.clear()
     assert alarma.avisar(con, ofertas) == 0 and not llamadas      # no repite lo ya avisado
 

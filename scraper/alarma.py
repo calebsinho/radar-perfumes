@@ -3,7 +3,7 @@
 Manda dos cosas, cada una opcional (si falta su variable, se saltea):
   1. ntfy (app gratis en el celular): aviso de prioridad máxima -> suena fuerte, vibra largo y puede saltarse "No molestar".
      Variable: NTFY_TOPIC (secret de GitHub; es el "nombre secreto" del canal de ntfy).
-  2. Telegram: ráfaga de ALARMA_RAFAGA mensajes (por defecto 5) al chat ALARMA_CHAT_ID (tu chat privado con el bot).
+  2. Telegram: ráfaga de ALARMA_RAFAGA mensajes (por defecto 20) al chat ALARMA_CHAT_ID (tu chat privado con el bot).
 Otras: ALARMA_MINIMO (por defecto 0.75). Usa el mismo TELEGRAM_BOT_TOKEN que el canal.
 
 Solo cuenta el descuento REAL (contra lo que la tienda cobró los últimos 30 días). Un producto no se vuelve a avisar
@@ -90,7 +90,7 @@ def avisar(con, ofertas):
                 print(f"✗ Alarma ntfy: {e}")
         if token and chat:
             try:
-                _rafaga(p, token, chat, int(_num("ALARMA_RAFAGA", 5)))
+                _rafaga(p, token, chat, int(_num("ALARMA_RAFAGA", 20)))
                 ok = True
             except Exception as e:
                 print(f"✗ Alarma Telegram: {e}")
