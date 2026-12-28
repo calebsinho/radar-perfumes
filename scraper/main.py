@@ -314,6 +314,11 @@ def main():
     except Exception as e:  # un problema con Telegram nunca frena la actualización de la web
         print(f"✗ Telegram: {e}")
     marca("telegram")
+    try:  # alarma fuerte (ntfy + ráfaga de Telegram) para promos reales de 75% o más
+        from . import alarma
+        alarma.avisar(con, todas)
+    except Exception as e:
+        print(f"✗ Alarma: {e}")
     try:
         from . import seo
         seo.generar(todas, RAIZ / "web", fecha)   # páginas por marca + sitemap para Google

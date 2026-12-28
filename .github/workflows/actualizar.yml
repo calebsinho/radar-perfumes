@@ -44,6 +44,8 @@ jobs:
           ML_CLIENT_SECRET: ${{ secrets.ML_CLIENT_SECRET }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          ALARMA_CHAT_ID: ${{ secrets.ALARMA_CHAT_ID }}
       - uses: actions/cache/save@v4
         if: always() && hashFiles('data/precios.db') != ''
         with:
