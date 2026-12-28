@@ -3,7 +3,8 @@
 Manda dos cosas, cada una opcional (si falta su variable, se saltea):
   1. ntfy (app gratis en el celular): aviso de prioridad máxima -> suena fuerte, vibra largo y puede saltarse "No molestar".
      Variable: NTFY_TOPIC (secret de GitHub; es el "nombre secreto" del canal de ntfy).
-  2. Telegram: ráfaga de ALARMA_RAFAGA mensajes (por defecto 20) al chat ALARMA_CHAT_ID (tu chat privado con el bot).
+  2. Telegram: ráfaga de ALARMA_RAFAGA mensajes (por defecto 20) a quien le mandó /alarma al bot (máx. 5 chats)
+     y, si existe, al chat ALARMA_CHAT_ID.
 Otras: ALARMA_MINIMO (por defecto 0.75). Usa el mismo TELEGRAM_BOT_TOKEN que el canal.
 
 Solo cuenta el descuento REAL (contra lo que la tienda cobró los últimos 30 días). Un producto no se vuelve a avisar
@@ -71,10 +72,13 @@ def _rafaga(p, token, chat, n):
 def avisar(con, ofertas):
     topic = os.environ.get("NTFY_TOPIC", "").strip()
     token = os.environ.get("TELEGRAM_BOT_TOKEN") or os.environ.get("TELEGRAM_TOKEN") or ""
-    chat = os.environ.get("ALARMA_CHAT_ID", "").strip()
-    if not topic and not (token and chat):
-        return 0
     con.execute("CREATE TABLE IF NOT EXISTS alarmas (modelo TEXT PRIMARY KEY, precio REAL, fecha TEXT)")
+    con.execute("CREATE TABLE IF NOT EXISTS tg_alarma (chat_id INTEGER PRIMARY KEY)")  # los que mandaron /alarma al bot
+    chats = {str(r[0]) for r in con.execute("SELECT chat_id FROM tg_alarma")}
+    if os.environ.get("ALARMA_CHAT_ID", "").strip():
+        chats.add(os.environ["ALARMA_CHAT_ID"].strip())
+    if not topic and not (token and chats):
+        return 0
     n = 0
     for p in _candidatas(ofertas, _num("ALARMA_MINIMO", 0.75)):
         clave = "id|" + p["id"]
@@ -88,12 +92,12 @@ def avisar(con, ofertas):
                 ok = True
             except Exception as e:
                 print(f"✗ Alarma ntfy: {e}")
-        if token and chat:
+        for chat in sorted(chats) if token else []:
             try:
                 _rafaga(p, token, chat, int(_num("ALARMA_RAFAGA", 20)))
                 ok = True
             except Exception as e:
-                print(f"✗ Alarma Telegram: {e}")
+                print(f"✗ Alarma Telegram ({chat}): {e}")
         if ok:  # solo se marca como avisada si salió por al menos un camino
             con.execute("INSERT OR REPLACE INTO alarmas VALUES (?,?,?)", (clave, p["precio"], datetime.now(timezone.utc).isoformat()))
             con.commit()

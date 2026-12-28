@@ -9,6 +9,7 @@ Comandos del bot (se procesan en cada actualización, no al instante):
   /start          suscribirse            /stop       dejar de recibir
   /minimo 40      solo ofertas de 40% OFF real o más (por defecto 30)
   /buscar perfume dior   solo avisar productos que contengan esas palabras (/buscar sin nada = todo)
+  /alarma         ráfaga de 20 mensajes cuando sale una promo real de 75%+      /alarmaoff   apagarla
   Botón "Avisame" de la web: abre el bot con /start a<id>_<precio> y queda una alerta de ese producto:
                          se avisa UNA vez cuando baja a ese precio o menos.
 
@@ -130,6 +131,18 @@ def _comandos(con, bot, ofertas=()):
         cmd = cmd.split("@")[0].lower()
         if cmd == "/start" and arg.strip().startswith("a") and "_" in arg:
             _crear_alerta(con, bot, chat, arg.strip(), ofertas)
+            continue
+        if cmd in ("/alarma", "/alarmaoff"):  # ráfaga de mensajes cuando sale una promo real extrema (ver alarma.py)
+            con.execute("CREATE TABLE IF NOT EXISTS tg_alarma (chat_id INTEGER PRIMARY KEY)")
+            if cmd == "/alarmaoff":
+                con.execute("DELETE FROM tg_alarma WHERE chat_id=?", (chat,))
+                bot.texto(chat, "Alarma desactivada. /alarma para volver a activarla.")
+            elif con.execute("SELECT COUNT(*) FROM tg_alarma WHERE chat_id<>?", (chat,)).fetchone()[0] >= 5:
+                bot.texto(chat, "La alarma ya tiene el máximo de personas anotadas.")
+            else:
+                con.execute("INSERT OR IGNORE INTO tg_alarma VALUES (?)", (chat,))
+                bot.texto(chat, "🚨 Alarma activada: cuando aparezca una promo real de 75% o más te mando 20 mensajes seguidos "
+                                "para que el celular vibre. /alarmaoff para apagarla.")
             continue
         con.execute("INSERT OR IGNORE INTO tg_chats (chat_id, minimo) VALUES (?, ?)", (chat, MINIMO_DEFECTO))
         if cmd == "/stop":
