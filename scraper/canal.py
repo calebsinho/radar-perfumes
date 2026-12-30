@@ -1,7 +1,10 @@
 """Publica las mejores promos reales en el canal público de Telegram.
 
 Variables (secrets de GitHub): TELEGRAM_BOT_TOKEN (o TELEGRAM_TOKEN) y TELEGRAM_CHAT_ID (ej: @radardeofertas_ar).
-Opcionales: CANAL_MINIMO (descuento real mínimo, por defecto 0.30) y CANAL_MAX (posts por vuelta, por defecto 4).
+Opcionales: CANAL_MINIMO (descuento real mínimo, por defecto 0.30), CANAL_MAX (posts por vuelta, por defecto 4),
+CANAL_MEGA (descuento real desde el que una oferta es "mega", por defecto 0.75) y CANAL_MEGA_MAX (tope de seguridad de
+megas por vuelta, por defecto 100). Las megas NO cuentan para CANAL_MAX ni para los topes por marca/tienda del día:
+se publican todas, y además las CANAL_MAX normales.
 Nunca repite un producto (ni el mismo modelo en otra tienda) salvo que baje al menos 10% más desde la última vez
 que se publicó. Lo publicado queda en la tabla tg_canal de data/precios.db, que el workflow guarda siempre
 (aunque falle otro paso) para que la próxima corrida no vuelva a mandar lo mismo.
@@ -92,20 +95,25 @@ def publicar(con, bot, ofertas):
         return 0
     con.execute("CREATE TABLE IF NOT EXISTS tg_canal (modelo TEXT PRIMARY KEY, precio REAL, fecha TEXT)")
     minimo, tope, n = _num("CANAL_MINIMO", 0.30), int(_num("CANAL_MAX", 4)), 0
+    mega, mega_max, m = _num("CANAL_MEGA", 0.75), int(_num("CANAL_MEGA_MAX", 100)), 0
     hoy = {cat: _por_marca_hoy(con, cat) for cat in TOPE_MARCA_DIA}
     tiendas_hoy = _por_tienda_hoy(con)
     for p in _candidatas(ofertas):
-        if n >= tope or p["descuento_real"] < minimo:
-            break  # están ordenadas de mayor a menor descuento
+        es_mega = p["descuento_real"] >= mega
+        if es_mega:
+            if m >= mega_max:
+                continue  # tope de seguridad por si un precio mal leído genera "megas" falsas en masa
+        elif n >= tope or p["descuento_real"] < minimo:
+            break  # están ordenadas de mayor a menor descuento: ya no quedan megas
         claves = (modelo_de(p), "id|" + p["id"])   # por modelo y por producto exacto (tienda + sku)
         previo = [r[0] for k in claves for r in con.execute("SELECT precio FROM tg_canal WHERE modelo=?", (k,))]
         if previo and ya_publicado(min(previo), p["precio"]):
             continue
         marca = (p.get("clave") or "").split("|")[0]
-        if p["categoria"] in hoy and marca and hoy[p["categoria"]].get(marca, 0) >= TOPE_MARCA_DIA[p["categoria"]]:
+        if not es_mega and p["categoria"] in hoy and marca and hoy[p["categoria"]].get(marca, 0) >= TOPE_MARCA_DIA[p["categoria"]]:
             continue  # esa marca ya tuvo sus publicaciones de hoy en esta categoría
         tienda = p.get("tienda") or _tienda_de_id(p["id"])
-        if tienda in TOPE_TIENDA_DIA and tiendas_hoy.get(tienda, 0) >= TOPE_TIENDA_DIA[tienda]:
+        if not es_mega and tienda in TOPE_TIENDA_DIA and tiendas_hoy.get(tienda, 0) >= TOPE_TIENDA_DIA[tienda]:
             continue  # esa tienda ya tuvo sus publicaciones de hoy
         try:
             _enviar(bot, canal, p)
@@ -115,11 +123,14 @@ def publicar(con, bot, ofertas):
         cuando = datetime.now(timezone.utc).isoformat()
         con.executemany("INSERT OR REPLACE INTO tg_canal VALUES (?,?,?)", [(k, p["precio"], cuando) for k in claves])
         con.commit()
-        n += 1
+        if es_mega:
+            m += 1
+        else:
+            n += 1
         if p["categoria"] in hoy and marca:
             hoy[p["categoria"]][marca] = hoy[p["categoria"]].get(marca, 0) + 1
         tiendas_hoy[tienda] = tiendas_hoy.get(tienda, 0) + 1
         print(f"  → canal: {p['categoria']} · {p.get('marca') or '-'} · {p['nombre'][:60]} · -{round(p['descuento_real'] * 100)}% real · {p['tienda_nombre']}")
         time.sleep(3)  # Telegram limita ~20 mensajes por minuto a un canal
-    print(f"✓ Telegram canal: {n} publicaciones")
-    return n
+    print(f"✓ Telegram canal: {n} publicaciones + {m} megas (-{round(mega * 100)}% o más)")
+    return n + m
