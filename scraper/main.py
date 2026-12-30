@@ -319,6 +319,11 @@ def main():
         alarma.avisar(con, todas)
     except Exception as e:
         print(f"✗ Alarma: {e}")
+    try:  # productos puntuales vigilados (config/vigilar.json): ráfaga cuando aparecen en la tienda
+        from . import vigilar
+        vigilar.avisar(con, todas)
+    except Exception as e:
+        print(f"✗ Vigilados: {e}")
     try:
         from . import seo
         seo.generar(todas, RAIZ / "web", fecha)   # páginas por marca + sitemap para Google
